@@ -62,7 +62,8 @@ This book covers all the topics that a good C++ programmer uses in daily life in
 - place `\index{term}` at the primary introduction/definition of a term, not inside code blocks
 - use `\index{parent!child}` for sub-entries (e.g., `\index{pointer!arithmetic}`)
 - in `\index{}`, escape double quotes by doubling them (e.g., `\index{extern ""C""}`)
-- `\printindex` goes only in appB.md (the last file built into the book) --- do not add it to other chapters or appendices
+- `\printindex` goes only in bibliography.md (the last file built into the book) --- do not add it to chapters or appendices
+- citations (`[@Key]`) resolve against `references.bib` via `--citeproc`; the References section lives in bibliography.md
 
 ## 2000s References
 
@@ -82,43 +83,46 @@ DO NOT MODIFY THE AUTHOR INTRO section before chapter 0. it is written in lowerc
 0. How to use this book:
     - conventions explained
     - chapter layout
-1. Object-oriented programming
+1. Classes (copied from `../sc++/ch11.md`)
+2. Special members and friends (copied from `../sc++/ch14.md`)
+3. Memory management (copied from `../sc++/ch13.md`)
+4. Inheritance
     - inheritance (public, protected, private)
     - polymorphism and virtual functions
     - abstract classes and pure virtual functions
     - RTTI and dynamic_cast
     - multiple inheritance
-2. Templates
+5. Templates
     - function templates
     - class templates
     - template specialization
     - CTAD (class template argument deduction)
     - variadic templates
     - concepts (C++20)
-3. The standard template library
+6. The standard template library
     - associative containers: std::map, std::set, std::multimap, std::multiset
     - unordered containers: std::unordered_map, std::unordered_set
     - container adaptors: std::stack, std::queue, std::priority_queue
     - choosing the right container
-4. Ranges, algorithms, and lambdas
-5. Enums, constexpr, and compile-time programming
+7. Ranges, algorithms, and lambdas
+8. Enums, constexpr, and compile-time programming
     - enum class
     - constexpr and consteval
     - constinit
     - static_assert
     - type aliases (using)
-6. Advanced strings
+9. Advanced strings
     - std::string_view
     - regular expressions (std::regex)
     - string conversions (std::stoi, std::to_string, std::from_chars, std::to_chars)
-7. Utilities
+10. Utilities
     - std::optional
     - std::variant
     - std::any
     - std::tuple and structured bindings
     - std::pair revisited
     - user-defined literals (`operator""`, standard library suffixes, custom unit-style suffixes)
-8. Namespaces and the preprocessor
+11. Namespaces and the preprocessor
     - namespace design and organization
     - anonymous namespaces
     - inline namespaces
@@ -126,24 +130,24 @@ DO NOT MODIFY THE AUTHOR INTRO section before chapter 0. it is written in lowerc
     - include guards and #pragma once
     - macros and conditional compilation
     - modules preview (C++20)
-9. RAII and resource management
+12. RAII and resource management
     - the RAII pattern
     - exception safety guarantees (basic, strong, nothrow)
     - scope guards
     - custom deleters with smart pointers
-10. Concurrency
+13. Concurrency
     - std::thread
     - mutexes and locks (std::mutex, std::lock_guard, std::unique_lock)
     - condition variables
     - std::async and std::future
     - atomics (std::atomic)
     - thread safety pitfalls
-11. The filesystem library
+14. The filesystem library
     - std::filesystem::path
     - directory iteration
     - file operations (copy, rename, remove)
     - file status and permissions
-12. Best practices and common idioms
+15. Best practices and common idioms
     - coding standards and style
     - common C++ idioms (PIMPL, CRTP, tag dispatch)
     - code review checklist

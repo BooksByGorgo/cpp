@@ -221,7 +221,7 @@ g++ -fsanitize=undefined -g main.cpp -o main
 
 \index{ThreadSanitizer}
 
-Detects data races in multithreaded programs (Chapter 10):
+Detects data races in multithreaded programs (Chapter 13):
 
 ```bash
 g++ -fsanitize=thread -g main.cpp -o main -pthread

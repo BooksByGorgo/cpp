@@ -313,7 +313,7 @@ Mocking lets you test a class in isolation without needing a database, network, 
 ### Google Mock Basics
 
 Google Mock comes with Google Test.
-It uses macros to create mock classes from interfaces (abstract classes, Chapter 1):
+It uses macros to create mock classes from interfaces (abstract classes, Chapter 4):
 
 ```cpp
 #include <gmock/gmock.h>
@@ -377,7 +377,7 @@ If the method is never called, or called with different arguments, the test fail
 
 ::: {.tip}
 **Tip:** Mocking works best when your code depends on **interfaces** (abstract classes) rather than concrete classes.
-This is another reason to use polymorphism (Chapter 1) in your designs.
+This is another reason to use polymorphism (Chapter 4) in your designs.
 :::
 
 ## Key Points
@@ -456,5 +456,3 @@ Why is writing tests after the code is finished less effective?
 
 11. **Calculate:** A Catch2 `TEST_CASE` contains a setup line followed by two `SECTION` blocks.
 When the test binary runs, how many times does the setup line execute, and how many times does each `SECTION` body execute?
-
-\printindex

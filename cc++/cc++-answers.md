@@ -9,7 +9,1366 @@ header-includes:
 
 \newpage
 
-# Chapter 1: Object-Oriented Programming
+# Chapter 1: Classes
+
+**1. What is the difference between a `struct` and a `class` in C++? Why would you choose one over the other?**
+
+The main technical difference is the default access level.
+Members of a `struct` are `public` by default, while members of a `class` are `private` by default.
+
+By convention, `struct` is used for simple data holders with public members (plain old data).
+`class` is used when you want to encapsulate data with behavior --- bundling private data with public member functions that control access.
+
+**2. What does the following program print?**
+
+```cpp
+#include <iostream>
+#include <string>
+
+class Band {
+private:
+    std::string name;
+    int formed;
+
+public:
+    Band(const std::string &n, int y) : name(n), formed(y) {
+        std::cout << name << " arrives" << std::endl;
+    }
+
+    ~Band() {
+        std::cout << name << " exits" << std::endl;
+    }
+};
+
+int main() {
+    Band a("Metallica", 1981);
+    Band b("Soundgarden", 1984);
+    std::cout << "show time" << std::endl;
+    return 0;
+}
+```
+
+It prints:
+
+```
+Metallica arrives
+Soundgarden arrives
+show time
+Soundgarden exits
+Metallica exits
+```
+
+Objects are constructed in order of declaration.
+Destructors are called in reverse order when the objects go out of scope at the end of `main()`.
+So `b` (Soundgarden) is destroyed before `a` (Metallica).
+
+**3. What is wrong with the following class?**
+
+```cpp
+class Counter {
+private:
+    int count;
+
+public:
+    Counter() : count(0) {}
+
+    void increment() const {
+        count++;
+    }
+
+    int get_count() const { return count; }
+};
+```
+
+The `increment()` function is marked `const`, but it modifies the member variable `count`.
+A `const` member function promises not to modify the object, so `count++` inside a `const` function is a compilation error.
+The fix is to remove `const` from `increment()`:
+
+```cpp
+void increment() {
+    count++;
+}
+```
+
+**4. Why should you prefer member initializer lists over assignment in the constructor body? Give an example of a situation where the initializer list is required.**
+
+Member initializer lists initialize members directly, while assignment in the constructor body first default-constructs the members and then assigns new values.
+For complex types like `std::string`, the initializer list avoids the wasted work of constructing a default value that is immediately overwritten.
+
+An initializer list is *required* for `const` members and reference members because they cannot be assigned to after construction:
+
+```cpp
+class Example {
+    const int id;
+    int &ref;
+public:
+    // Must use initializer list --- cannot assign to const or ref in body
+    Example(int i, int &r) : id(i), ref(r) {}
+};
+```
+
+**5. If a class has three `int` members and a `std::string` member, how many bytes *minimum* does an object of that class occupy on a system where `int` is 32 bits and `std::string` is 32 bytes? (Ignore padding for this question.)**
+
+Three `int` members at 4 bytes each = 12 bytes.
+One `std::string` at 32 bytes.
+Total minimum: 12 + 32 = **44 bytes** (ignoring padding).
+
+**6. What does the following code output?**
+
+```cpp
+#include <iostream>
+#include <string>
+
+class Song {
+private:
+    std::string title;
+public:
+    Song(const std::string &t) : title(t) {}
+
+    bool operator==(const Song &other) const {
+        return title == other.title;
+    }
+};
+
+int main() {
+    Song a("All Star");
+    Song b("All Star");
+    Song c("Enter Sandman");
+
+    std::cout << (a == b) << std::endl;
+    std::cout << (a == c) << std::endl;
+    return 0;
+}
+```
+
+It prints:
+
+```
+1
+0
+```
+
+`a == b` compares titles: `"All Star" == "All Star"` is true, which prints as 1.
+`a == c` compares titles: `"All Star" == "Enter Sandman"` is false, which prints as 0.
+
+**7. What is the bug in this code?**
+
+```cpp
+class Player {
+private:
+    std::string name;
+    int score;
+
+public:
+    Player(const std::string &name, int score) {
+        name = name;
+        score = score;
+    }
+};
+```
+
+The constructor parameters have the same names as the member variables, so the parameters shadow the members.
+The line `name = name` will not compile because the parameter `name` is `const std::string &` --- you cannot assign to a const reference.
+Even if both parameters were non-const, the assignments would just assign each parameter to itself without ever setting the members.
+
+The fix is to use `this->` or, better yet, a member initializer list:
+
+```cpp
+Player(const std::string &name, int score) : name(name), score(score) {}
+```
+
+**8. What does the following program print?**
+
+```cpp
+#include <iostream>
+#include <string>
+
+class Radio {
+public:
+    void play(const std::string &song) {
+        std::cout << "Playing: " << song << std::endl;
+    }
+
+    void play(const std::string &song, int volume) {
+        std::cout << "Playing: " << song
+                  << " at volume " << volume << std::endl;
+    }
+
+    void play(int station) {
+        std::cout << "Tuned to station " << station << std::endl;
+    }
+};
+
+int main() {
+    Radio r;
+    r.play("Torn");
+    r.play(98);
+    r.play("Basket Case", 11);
+    return 0;
+}
+```
+
+It prints:
+
+```
+Playing: Torn
+Tuned to station 98
+Playing: Basket Case at volume 11
+```
+
+The compiler matches each call to the overload whose parameters match the arguments.
+`r.play("Torn")` matches the `string` overload, `r.play(98)` matches the `int` overload, and `r.play("Basket Case", 11)` matches the `string, int` overload.
+
+**9. What is wrong with the following code?**
+
+```cpp
+class Speaker {
+public:
+    void set_volume(int v) {
+        volume = v;
+    }
+
+    void set_volume(int v, int max = 100) {
+        volume = (v > max) ? max : v;
+    }
+
+private:
+    int volume;
+};
+```
+
+The call `set_volume(50)` is ambiguous.
+It could match either `set_volume(int)` or `set_volume(int, int)` (using the default value of 100 for `max`).
+The class definition itself compiles cleanly --- the error only appears when someone makes a one-argument call, which the compiler rejects as ambiguous.
+The fix is to remove one of the overloads or change the default parameter design so the signatures do not overlap.
+
+**10. Why must default parameters appear at the end of the parameter list? What happens if you try to put a default parameter before a non-default one?**
+
+Default parameters must appear at the end because the compiler fills in defaults from right to left.
+If a non-default parameter came after a default one, there would be no way to skip the default and supply the later argument.
+
+A call like `f(5)` would be ambiguous --- is 5 the value for `a` or `b`?
+The compiler does not even wait for a call: it rejects the declaration `void f(int a = 10, int b)` itself with "default argument missing for parameter 2".
+
+**11. What is wrong with this code?**
+
+```cpp
+#include <iostream>
+
+class TrackNumber {
+public:
+    int number;
+    TrackNumber(int n) : number(n) {}
+};
+
+void play(TrackNumber t) {
+    std::cout << "Track " << t.number << std::endl;
+}
+
+int main() {
+    play(7);
+    return 0;
+}
+```
+
+The `TrackNumber` constructor takes a single `int` and is not marked `explicit`.
+This means the compiler silently converts `7` to `TrackNumber(7)` when calling `play(7)`.
+The code compiles and runs, but the implicit conversion is surprising --- the caller probably meant to pass an integer, not construct a `TrackNumber`.
+
+Fix it by adding `explicit`:
+
+```cpp
+explicit TrackNumber(int n) : number(n) {}
+```
+
+Now `play(7)` will not compile, and the caller must write `play(TrackNumber(7))`.
+
+**12. What does `explicit operator bool()` allow that a non-explicit `operator bool()` also allows? What does it prevent?**
+
+Both versions allow the object to be used in boolean contexts like `if (obj)`, `while (obj)`, and `!obj`.
+These are called "contextual conversions to `bool`" and work even with `explicit`.
+
+The `explicit` version prevents the object from being used in arithmetic, comparisons with integers, or other contexts that would silently convert it to `bool` (and then to `int`).
+For example, without `explicit`, `obj + 5` would compile --- `obj` converts to `bool` (`true` = `1`), and then `1 + 5` gives `6`.
+With `explicit`, that expression is a compile error.
+
+**13. Write a class called `Counter` with a private `int count` that starts at 0. Give it an `increment()` method, a `reset()` method, and a `const` method `value()` that returns the current count. Overload `operator==` to compare two counters by their count. Test it in `main()` by incrementing, printing, resetting, and comparing two counters.**
+
+```cpp
+#include <iostream>
+
+class Counter {
+private:
+    int count;
+
+public:
+    Counter() : count(0) {}
+
+    void increment() { count++; }
+    void reset() { count = 0; }
+    int value() const { return count; }
+
+    bool operator==(const Counter &other) const {
+        return count == other.count;
+    }
+};
+
+int main() {
+    Counter a, b;
+    a.increment();
+    a.increment();
+    a.increment();
+    std::cout << "a: " << a.value() << std::endl;  // 3
+
+    b.increment();
+    b.increment();
+    b.increment();
+    std::cout << "a == b: " << (a == b) << std::endl;  // 1 (true)
+
+    a.reset();
+    std::cout << "a after reset: " << a.value() << std::endl;  // 0
+    std::cout << "a == b: " << (a == b) << std::endl;          // 0 (false)
+
+    return 0;
+}
+```
+
+**14. Where is the bug?**
+
+```cpp
+#include <iostream>
+#include <string>
+#include <vector>
+
+class Playlist {
+    std::vector<std::string> tracks;
+public:
+    int size() const { return tracks.size(); }
+};
+
+int main() {
+    Playlist p;
+    p.tracks.push_back("Wonderwall");
+    std::cout << p.size() << "\n";
+    return 0;
+}
+```
+
+**What does the compiler say, and which design rule does it enforce?**
+**What is the smallest change you can make to `Playlist` so the program compiles, and what is the *better* change?**
+
+The compiler rejects the program with something like:
+
+```
+error: 'std::vector<...> Playlist::tracks' is private within this context
+```
+
+`tracks` is in the `private:` section of `Playlist` (the default for `class`), so code outside of `Playlist` cannot touch it.
+This is exactly the design rule access specifiers exist to enforce: the only way to interact with a class's data is through its `public` members.
+
+The smallest change that compiles is to make `tracks` public:
+
+```cpp
+class Playlist {
+public:
+    std::vector<std::string> tracks;
+    int size() const { return tracks.size(); }
+};
+```
+
+That works but throws away encapsulation --- `Playlist` no longer controls how its tracks are added or removed.
+The *better* fix is to keep `tracks` private and add a real public method that mediates access:
+
+```cpp
+class Playlist {
+    std::vector<std::string> tracks;
+public:
+    void add(const std::string &track) { tracks.push_back(track); }
+    int  size() const { return tracks.size(); }
+};
+```
+
+Now `Playlist` keeps full control over its internal vector and can later add validation, logging, or change the underlying storage without breaking any caller.
+
+**15. Write a program that defines a class `Builder` whose `add(int)` method returns `*this` by reference so calls can be chained:**
+
+```cpp
+Builder b;
+b.add(1).add(2).add(3).add(4);
+```
+
+**The class should keep a `std::vector<int>` internally and have a `print()` method that prints all of the values added so far.**
+**Why does `add` return `*this` and not just a fresh `Builder`?**
+
+```cpp
+#include <iostream>
+#include <vector>
+
+class Builder {
+    std::vector<int> values;
+public:
+    Builder &add(int v) {
+        values.push_back(v);
+        return *this;
+    }
+
+    void print() const {
+        for (int v : values) {
+            std::cout << v << " ";
+        }
+        std::cout << "\n";
+    }
+};
+
+int main() {
+    Builder b;
+    b.add(1).add(2).add(3).add(4);
+    b.print();   // 1 2 3 4
+    return 0;
+}
+```
+
+`add` returns `*this` **by reference** so each call hands the *same* `Builder` back to the next call in the chain.
+If `add` returned `*this` by value, each call would build a fresh copy and the chain would be acting on temporary objects --- the original `b` would never get any of the values added past the first one.
+Returning a reference is what makes the fluent interface actually fluent.
+
+**16. Where is the bug?**
+
+```cpp
+class Album {
+    std::string artist;
+    int year;
+public:
+    Album(const std::string &a, int y) : artist(a), year(y) {}
+    Album() : artist("Unknown"), Album("Unknown", 0) {}
+};
+```
+
+**Why does the second constructor not compile, and how do you fix it?**
+
+The default constructor `Album()` tries to mix a member initializer (`artist("Unknown")`) with a delegating call to another constructor (`Album("Unknown", 0)`).
+That is not allowed: when one constructor delegates to another, the delegated-to call must be the *only* entry in the initializer list.
+The other constructor handles all member initialization.
+
+The fix is to keep just the delegation:
+
+```cpp
+class Album {
+    std::string artist;
+    int year;
+public:
+    Album(const std::string &a, int y) : artist(a), year(y) {}
+    Album() : Album("Unknown", 0) {}     // only the delegation
+};
+```
+
+The parameterized constructor runs first --- initializing both members --- and only then does the default constructor's body run (it is empty here).
+
+**17. Think about it: A class has this conversion operator:**
+
+```cpp
+class Volume {
+    int level;
+public:
+    explicit Volume(int v) : level(v) {}
+    explicit operator bool() const { return level > 0; }
+};
+```
+
+**Why is `operator bool` marked `explicit`?**
+**Which of the following calls compile, and which do not?**
+
+```cpp
+Volume v(3);
+if (v) { /* ... */ }                       // (a)
+bool b = v;                                // (b)
+bool b2 = static_cast<bool>(v);            // (c)
+int  n  = v;                               // (d)
+```
+
+`operator bool` is marked `explicit` so the conversion only happens in places where the compiler is *expecting* a bool, not anywhere a `Volume` happens to be used in arithmetic or assignment.
+That avoids the classic "safe bool" footgun where a bool conversion accidentally enables nonsensical comparisons like `volume + 1` or `volume == otherVolume`.
+
+| Call                                          | Compiles? | Why                                                                             |
+|:----------------------------------------------|:---------:|:--------------------------------------------------------------------------------|
+| `(a) if (v) { ... }`                          | yes       | The condition of `if` is a "contextual" bool conversion, which `explicit` allows. |
+| `(b) bool b = v;`                             | **no**    | Implicit copy-initialization to `bool` is not contextual, so `explicit` blocks it. |
+| `(c) bool b2 = static_cast<bool>(v);`         | yes       | An explicit cast asks for the conversion by name, which is exactly what `explicit` permits. |
+| `(d) int n = v;`                              | **no**    | An `explicit` conversion operator is never a candidate for an implicit conversion, so the compiler cannot get from `Volume` to `int` at all here. |
+
+So `explicit operator bool()` lets you write `if (v)`, `while (v)`, `!v`, and so on, while preventing the conversion from sneaking in where you didn't ask for it.
+
+# Chapter 2: Special Members and Friends
+
+**1. Explain the difference between the Rule of Five and the Rule of Zero. Which one should you prefer and why?**
+
+The **Rule of Five** says that if your class defines any one of the five special member functions (destructor, copy constructor, copy assignment, move constructor, move assignment), you should define all five.
+This is necessary when your class manages a resource directly (like raw heap memory with `new`/`delete`).
+
+The **Rule of Zero** says that you should design your classes so that they do not need to define any special member functions.
+Instead, use standard library types (`std::string`, `std::vector`, `std::unique_ptr`) that manage their own resources.
+The compiler-generated defaults will then do the right thing.
+
+You should prefer the **Rule of Zero** because it results in less code, fewer bugs, and classes that are easier to maintain.
+Only fall back to the Rule of Five when you have no choice but to manage a resource manually.
+
+**2. A coworker writes a class with a move constructor but `std::vector` keeps copying objects instead of moving them during reallocation. What is wrong with the move constructor?**
+
+```cpp
+class Track {
+private:
+    std::string title;
+    std::vector<int> samples;
+
+public:
+    Track(const std::string &t) : title(t) {}
+
+    Track(const Track &) = default;
+    Track &operator=(const Track &) = default;
+
+    Track(Track &&other)
+        : title(std::move(other.title)),
+          samples(std::move(other.samples)) {}
+};
+```
+
+The move constructor is missing `noexcept`.
+For a copyable class like this one, `std::vector` will only move elements during reallocation if the move constructor promises not to throw.
+Without `noexcept`, the vector falls back to copying because a failed move mid-reallocation would leave the vector in a broken state --- some elements moved, others lost.
+(If the class were move-only --- no copy operations at all --- the vector would have no choice but to move even without `noexcept`.)
+The fix:
+
+```cpp
+Track(Track &&other) noexcept
+    : title(std::move(other.title)),
+      samples(std::move(other.samples)) {}
+```
+
+**3. What does `= default` do when applied to a special member function? Why would you write `Song() = default;` instead of just omitting the default constructor?**
+
+`= default` tells the compiler to generate the default version of that special member function.
+
+You need `Song() = default;` when you have already defined another constructor (like a parameterized one).
+Defining any constructor suppresses the compiler's automatic generation of the default constructor.
+Writing `= default` brings it back without you having to write the body yourself.
+
+**4. What does the following code do, and why is it useful?**
+
+```cpp
+class Connection {
+public:
+    Connection(int fd) : fd_(fd) {}
+    Connection(const Connection &) = delete;
+    Connection &operator=(const Connection &) = delete;
+private:
+    int fd_;
+};
+```
+
+The `= delete` on the copy constructor and copy assignment operator prevents `Connection` objects from being copied.
+Any attempt to copy a `Connection` will produce a compile-time error.
+
+This is useful because copying a `Connection` would result in two objects managing the same file descriptor.
+When both are destroyed, the file descriptor would be closed twice, which is a bug.
+Deleting the copy operations forces the caller to use move semantics or pass by reference.
+
+**5. Why does `operator<<` for output have to be a free function (or a friend) rather than a member function of your class?**
+
+For `std::cout << myObject` to work, `operator<<` needs `std::ostream` as its left operand.
+If `operator<<` were a member function of your class, the syntax would be `myObject << std::cout`, which is backwards.
+The left operand of a binary operator determines which class's member function is called, and you cannot add member functions to `std::ostream` (you do not own it).
+So `operator<<` must be a free function, and if it needs access to private members, it must be declared as a `friend`.
+
+**6. What does the following program print?**
+
+```cpp
+#include <iostream>
+#include <string>
+
+class Vault {
+private:
+    std::string secret;
+
+public:
+    Vault(const std::string &s) : secret(s) {}
+
+    friend void peek(const Vault &v);
+};
+
+void peek(const Vault &v) {
+    std::cout << v.secret << std::endl;
+}
+
+int main() {
+    Vault v("Vogue");
+    peek(v);
+    return 0;
+}
+```
+
+It prints:
+
+```
+Vogue
+```
+
+The free function `peek` is declared as a `friend` of `Vault`, so it can access the private member `secret` directly.
+
+**7. If class `A` declares class `B` as a friend, and class `B` declares class `C` as a friend, can `C` access `A`'s private members? Why or why not?**
+
+No.
+Friendship is not transitive.
+`B` being a friend of `A` means `B` can access `A`'s privates.
+`C` being a friend of `B` means `C` can access `B`'s privates.
+But that does not give `C` any access to `A`.
+For `C` to access `A`'s private members, `A` would need to declare `C` as a friend directly.
+
+**8. A class has a `std::string name`, a `std::vector<int> scores` with 3 elements, and an `int id`. How many of the five special member functions do you need to write if all members are standard library types or built-in types?**
+
+Zero.
+All members (`std::string`, `std::vector<int>`, and `int`) are types that manage themselves.
+The compiler-generated destructor, copy constructor, copy assignment, move constructor, and move assignment all do the right thing.
+This is the Rule of Zero in action.
+
+**9. Write a class called `Album` with private members for `title` (string), `artist` (string), and `track_count` (int). Give it a parameterized constructor, a `const` member function that prints the album info, an overloaded `==` operator that compares all three fields, and a friend `operator<<` for output. Test it in `main()` by creating two albums, printing them with `<<`, and comparing them.**
+
+```cpp
+#include <iostream>
+#include <string>
+
+class Album {
+private:
+    std::string title;
+    std::string artist;
+    int track_count;
+
+public:
+    Album(const std::string &t, const std::string &a, int tc)
+        : title(t), artist(a), track_count(tc) {}
+
+    void print() const {
+        std::cout << title << " by " << artist
+                  << " (" << track_count << " tracks)" << std::endl;
+    }
+
+    bool operator==(const Album &other) const {
+        return title == other.title && artist == other.artist
+            && track_count == other.track_count;
+    }
+
+    friend std::ostream &operator<<(std::ostream &os, const Album &a);
+};
+
+std::ostream &operator<<(std::ostream &os, const Album &a) {
+    os << a.title << " by " << a.artist
+       << " (" << a.track_count << " tracks)";
+    return os;
+}
+
+int main() {
+    Album a("Vogue", "Madonna", 13);
+    Album b("Torn", "Natalie Imbruglia", 12);
+    Album c("Vogue", "Madonna", 13);
+
+    std::cout << a << std::endl;
+    std::cout << b << std::endl;
+
+    std::cout << (a == b) << std::endl;  // 0 (false)
+    std::cout << (a == c) << std::endl;  // 1 (true)
+
+    return 0;
+}
+```
+
+**10. Write a program that defines a class `Buffer` that owns a heap-allocated `char *` and a `std::size_t` length. Implement all five special member functions explicitly:**
+
+- destructor
+- copy constructor
+- copy assignment operator
+- move constructor (mark `noexcept`)
+- move assignment operator (mark `noexcept`)
+
+**Add a small helper that prints which special member is running ("copy ctor", "move ctor", and so on) so you can watch them fire.**
+**In `main`, create one `Buffer`, copy it into another, move-construct a third, and let all of them go out of scope.**
+**Trace the output by hand before you run it and confirm it matches.**
+
+```cpp
+#include <cstring>
+#include <iostream>
+#include <utility>
+
+class Buffer {
+    char *data;
+    std::size_t len;
+public:
+    explicit Buffer(std::size_t n)
+        : data(new char[n]), len(n) {
+        std::cout << "ctor (size " << len << ")\n";
+    }
+
+    ~Buffer() {
+        std::cout << "dtor (size " << len << ")\n";
+        delete[] data;
+    }
+
+    Buffer(const Buffer &other)
+        : data(new char[other.len]), len(other.len) {
+        std::memcpy(data, other.data, len);
+        std::cout << "copy ctor\n";
+    }
+
+    Buffer &operator=(const Buffer &other) {
+        std::cout << "copy assign\n";
+        if (this != &other) {
+            delete[] data;
+            len = other.len;
+            data = new char[len];
+            std::memcpy(data, other.data, len);
+        }
+        return *this;
+    }
+
+    Buffer(Buffer &&other) noexcept
+        : data(other.data), len(other.len) {
+        other.data = nullptr;
+        other.len  = 0;
+        std::cout << "move ctor\n";
+    }
+
+    Buffer &operator=(Buffer &&other) noexcept {
+        std::cout << "move assign\n";
+        if (this != &other) {
+            delete[] data;
+            data = other.data;
+            len  = other.len;
+            other.data = nullptr;
+            other.len  = 0;
+        }
+        return *this;
+    }
+};
+
+int main() {
+    Buffer a(8);                  // ctor
+    Buffer b = a;                 // copy ctor
+    Buffer c = std::move(a);      // move ctor
+    return 0;                     // dtors for c, b, a (a now owns nothing)
+}
+```
+
+Expected output:
+
+```
+ctor (size 8)
+copy ctor
+move ctor
+dtor (size 8)
+dtor (size 8)
+dtor (size 0)
+```
+
+Notes:
+
+- Local objects are destroyed in reverse declaration order, so `c` (size 8) goes first, then `b` (size 8), and the moved-from `a` (size 0) last.
+- The destructor still runs on the moved-from `a`, but its `len` is now `0` and `data` is `nullptr`, so the `delete[]` is a harmless no-op (`delete[] nullptr` is well-defined).
+- Both move operations are marked `noexcept`. That is required if we want `std::vector<Buffer>` to use them during reallocation (see exercise 12).
+- Both assignment operators check `this != &other` to handle the self-assignment case (see exercise 11).
+
+**11. Where is the bug?**
+
+```cpp
+class Buffer {
+    char *data;
+    std::size_t len;
+public:
+    Buffer(std::size_t n) : data(new char[n]), len(n) {}
+    ~Buffer() { delete[] data; }
+
+    Buffer &operator=(const Buffer &other) {
+        delete[] data;
+        len = other.len;
+        data = new char[len];
+        for (std::size_t i = 0; i < len; ++i) {
+            data[i] = other.data[i];
+        }
+        return *this;
+    }
+};
+
+int main() {
+    Buffer b(100);
+    b = b;            // assign to itself
+    return 0;
+}
+```
+
+**Walk through what happens inside `operator=` when the right-hand side *is* the left-hand side.**
+**Why do the buffer's contents end up destroyed, and what is the standard fix?**
+
+When the right-hand side and the left-hand side are the same object, this `operator=` first runs `delete[] data`, destroying the only copy of the contents.
+It then allocates a fresh buffer and assigns it to `data` --- but `other` *is* `*this`, so `other.data` now points at that same fresh, uninitialized buffer.
+The loop dutifully copies each uninitialized byte onto itself: no crash, but the buffer's contents are gone, silently replaced with garbage (and reading those indeterminate bytes is not even well-defined).
+
+The standard fix is to detect self-assignment and bail out before doing any destructive work:
+
+```cpp
+Buffer &operator=(const Buffer &other) {
+    if (this == &other) {
+        return *this;
+    }
+    delete[] data;
+    len  = other.len;
+    data = new char[len];
+    for (std::size_t i = 0; i < len; ++i) {
+        data[i] = other.data[i];
+    }
+    return *this;
+}
+```
+
+A more robust pattern is **copy-and-swap**, which gets self-assignment safety and exception safety in one step:
+
+```cpp
+Buffer &operator=(Buffer other) {     // by value: makes a copy first
+    using std::swap;
+    swap(data, other.data);
+    swap(len,  other.len);
+    return *this;
+}                                      // other's destructor frees the old buffer
+```
+
+(Note that copy-and-swap relies on a correct *deep* copy constructor --- the exercise's class does not define one, so the implicitly generated shallow copy would lead to a double free.
+Write the copy constructor first.)
+
+Either form makes `b = b;` a safe no-op instead of silent data loss.
+
+**12. Think about it: Why does `std::vector` insist that the move constructor be marked `noexcept` before it will use it during reallocation? What does the vector do *instead* if your move constructor is not `noexcept`, and what is the performance cost?**
+
+When `std::vector` runs out of capacity and has to grow, it allocates a new (larger) buffer and has to relocate every existing element from the old buffer into the new one.
+Vector wants this relocation to be **strongly exception safe**: if anything goes wrong partway through, the vector should be left exactly as it was before the `push_back` --- the old buffer still intact, no elements lost, no half-moved state.
+
+If the element type's move constructor is `noexcept`, the vector can move each element into the new buffer with confidence that the move cannot throw.
+If the move *might* throw, vector cannot recover --- once you have moved 5 of 10 elements and the 6th move throws, the first 5 elements have been clobbered and there is no way to roll back.
+So the standard requires that vector only move elements during reallocation when their move is `noexcept`.
+Otherwise it falls back to **copying** them instead, which is exception-safe (if a copy throws, the originals are still untouched), but loses the entire performance benefit of move semantics.
+
+The cost is exactly the cost of copying instead of moving.
+For a vector of 10,000 `std::string`s, that is 10,000 heap allocations and 10,000 character-array copies on every reallocation.
+For a vector of `noexcept`-movable strings, it is 10,000 pointer swaps.
+This is why mature classes that own resources almost always mark their move operations `noexcept`.
+
+**13. What does this print? Trace through the output, paying attention to which special member function is called for each line.**
+
+```cpp
+#include <iostream>
+#include <string>
+#include <utility>
+
+class Track {
+    std::string title;
+public:
+    Track(const std::string &t) : title(t) {
+        std::cout << "ctor: " << title << "\n";
+    }
+    Track(const Track &other) : title(other.title) {
+        std::cout << "copy: " << title << "\n";
+    }
+    Track(Track &&other) noexcept
+        : title(std::move(other.title)) {
+        std::cout << "move: " << title << "\n";
+    }
+};
+
+int main() {
+    Track a("Only Happy When It Rains");
+    Track b = a;
+    Track c = std::move(a);
+    Track d = Track("Standing Outside a Broken Phone Booth");
+    return 0;
+}
+```
+
+**(Note: since C++17 the last move is *guaranteed* to be elided --- `d` is constructed in place.**
+**Explain what the output is, and what it would have been if the temporary were materialized and moved.)**
+
+The output is:
+
+```
+ctor: Only Happy When It Rains
+copy: Only Happy When It Rains
+move: Only Happy When It Rains
+ctor: Standing Outside a Broken Phone Booth
+```
+
+- `Track a("Only Happy When It Rains")` calls the regular constructor.
+- `Track b = a` calls the copy constructor because `a` is an lvalue.
+- `Track c = std::move(a)` calls the move constructor because `std::move(a)` casts `a` to an rvalue.
+- `Track d = Track("Standing Outside a Broken Phone Booth")` constructs `d` directly in place: since C++17, copy elision here is *guaranteed*, so there is no temporary and no move.
+
+If the temporary were materialized and moved (as could happen before C++17), the last line would instead produce two lines of output:
+
+```
+ctor: Standing Outside a Broken Phone Booth
+move: Standing Outside a Broken Phone Booth
+```
+
+**14. Think about it: Consider a function that accepts a `std::unique_ptr<Widget>` by value. Why does this force the caller to use `std::move`? What happens to the caller's `unique_ptr` after the call? Why is this a useful pattern for expressing "this function takes ownership"?**
+
+`std::unique_ptr` has a deleted copy constructor --- it cannot be copied.
+The only way to initialize the function parameter is by *moving* from the caller's `unique_ptr`.
+Since the caller's variable is an lvalue, you must write `std::move(ptr)` to cast it to an rvalue, enabling the move constructor.
+
+After the call, the caller's `unique_ptr` is `nullptr` --- it no longer owns the resource.
+The function now has sole ownership, and the resource will be destroyed when the function's parameter goes out of scope (or when the function explicitly moves it elsewhere).
+
+This pattern is useful because it makes ownership transfer **explicit and visible at the call site**.
+When you see `take_widget(std::move(widget))`, both the reader and the compiler know that `widget` is being given away.
+The caller cannot accidentally use `widget` after the call expecting it to still hold something --- it is obviously empty.
+This is much clearer than passing a raw pointer, where it is ambiguous whether the function takes ownership or just borrows the pointer.
+
+**15. Calculation: On a typical 64-bit Linux system where `std::string` is 32 bytes and `std::size_t` is 8 bytes, what is `sizeof(Buffer)` for the class in exercise 11 (`char *data; std::size_t len;`)? What is `sizeof(Track)` for the class in exercise 13 (a single `std::string title;` member)? Account for any padding the compiler is likely to insert.**
+
+`Buffer` has a `char *data` (8 bytes on a 64-bit system) and a `std::size_t len` (8 bytes).
+Both members are 8-byte aligned and the pointer comes first, so the layout is `data` followed immediately by `len` with no padding.
+`sizeof(Buffer)` is **16 bytes**.
+
+`Track` has a single `std::string title` member.
+The libstdc++ `std::string` is 32 bytes on this platform, so `sizeof(Track)` is **32 bytes** --- the same as the `std::string` it contains, with no extra padding because there are no other members.
+
+These results are platform- and library-dependent: libc++ historically uses a 24-byte `std::string`, MSVC's STL uses 32 bytes, and a 32-bit system would shrink the pointer and `std::size_t` in `Buffer` to 4 bytes each.
+Use `sizeof` itself when you need a guaranteed answer on a particular target.
+
+# Chapter 3: Memory Management
+
+**1. What is the difference between stack and heap memory? Give one situation where you would need to use the heap.**
+
+Stack memory is automatically managed --- variables are created when declared and destroyed when they go out of scope.
+Stack allocation is fast but limited in size and lifetime.
+
+Heap memory is manually managed (or managed through smart pointers).
+It persists until explicitly freed and can be much larger than the stack.
+
+You would need the heap when you need memory to outlive the current scope (e.g., creating an object inside a function and returning a pointer to it), or when the size of the data is not known at compile time (e.g., reading an unknown number of records from a file).
+
+**2. What does the following program print?**
+
+```cpp
+#include <iostream>
+#include <memory>
+
+int main() {
+    auto p = std::make_shared<int>(99);
+    auto q = p;
+    auto r = p;
+
+    std::cout << p.use_count() << std::endl;
+
+    q.reset();
+    std::cout << p.use_count() << std::endl;
+
+    r.reset();
+    std::cout << p.use_count() << std::endl;
+
+    return 0;
+}
+```
+
+It prints:
+
+```
+3
+2
+1
+```
+
+After creating `p`, `q`, and `r` all pointing to the same object, the reference count is 3.
+`q.reset()` releases q's ownership, dropping the count to 2.
+`r.reset()` releases r's ownership, dropping the count to 1.
+Only `p` still owns the object.
+
+**3. What is the bug in the following code?**
+
+```cpp
+void play() {
+    int *volumes = new int[3];
+    volumes[0] = 7;
+    volumes[1] = 9;
+    volumes[2] = 11;
+    delete volumes;
+}
+```
+
+The array was allocated with `new int[3]` (array `new`), but freed with `delete` (non-array `delete`).
+When you allocate with `new[]`, you must free with `delete[]`.
+Using plain `delete` on an array is undefined behavior.
+The fix:
+
+```cpp
+delete[] volumes;
+```
+
+**4. Why can you not copy a `std::unique_ptr`? What should you do instead if you want to transfer ownership?**
+
+A `std::unique_ptr` represents sole ownership of a resource.
+If you could copy it, two `unique_ptr`s would own the same memory, and both would try to delete it when destroyed, causing a double-free bug.
+
+To transfer ownership, use `std::move`:
+
+```cpp
+std::unique_ptr<int> a = std::make_unique<int>(42);
+std::unique_ptr<int> b = std::move(a);  // ownership transferred to b
+// a is now nullptr
+```
+
+**5. After `std::move(a)` is called, is it safe to use `a`? What state is `a` in?**
+
+After `std::move(a)`, `a` is in a valid but unspecified state.
+It is safe to assign a new value to `a` or to destroy it, but you should not read its value or call methods that depend on its contents.
+For `std::string`, the moved-from string is typically empty.
+For `std::unique_ptr`, the moved-from pointer is `nullptr`.
+
+**6. What is wrong with the following code?**
+
+```cpp
+#include <memory>
+#include <iostream>
+
+int main() {
+    int *raw = new int(42);
+    std::unique_ptr<int> a(raw);
+    std::unique_ptr<int> b(raw);
+
+    std::cout << *a << std::endl;
+    std::cout << *b << std::endl;
+    return 0;
+}
+```
+
+Both `a` and `b` are constructed from the same raw pointer, so they both think they own the same memory.
+When they go out of scope, both will try to `delete` the same pointer, resulting in a double-free bug (undefined behavior).
+This is why you should use `std::make_unique` instead of constructing `unique_ptr` from raw pointers, and never give the same raw pointer to two smart pointers.
+
+**7. If a `std::shared_ptr` is copied 4 times (so there are 5 `shared_ptr`s total pointing to the same object), what is the reference count? How many of those `shared_ptr`s need to be destroyed before the object is freed?**
+
+The reference count is **5**.
+All 5 `shared_ptr`s must be destroyed (or reset) before the object is freed.
+The object is deleted when the last `shared_ptr` owning it is destroyed, which brings the reference count from 1 to 0.
+
+**8. Write a program that creates a `std::unique_ptr<std::string>` holding your favorite 90s song title. Move it to a second `unique_ptr`, then print from the second and verify the first is empty (check with `if (!ptr)`).**
+
+```cpp
+#include <iostream>
+#include <memory>
+#include <string>
+
+int main() {
+    std::unique_ptr<std::string> first = std::make_unique<std::string>("Wannabe");
+    std::cout << "first: " << *first << std::endl;
+
+    std::unique_ptr<std::string> second = std::move(first);
+    std::cout << "second: " << *second << std::endl;
+
+    if (!first) {
+        std::cout << "first is empty (nullptr)" << std::endl;
+    }
+
+    return 0;
+}
+```
+
+Output:
+
+```
+first: Wannabe
+second: Wannabe
+first is empty (nullptr)
+```
+
+**9. What does the following code print?**
+
+```cpp
+int x = 10;
+int *p = &x;
+*p = 20;
+std::cout << x << std::endl;
+```
+
+It prints `20`.
+`p` points to `x`, so `*p = 20` modifies `x` through the pointer.
+
+**10. Given a `struct Song { std::string title; int year; };` and a pointer `Song *ptr`, write two equivalent expressions to access `title` --- one using `*` and `.`, the other using `->`.**
+
+```cpp
+(*ptr).title   // dereference first, then access member
+ptr->title     // arrow operator --- same thing, cleaner
+```
+
+Both expressions access the `title` member of the `Song` that `ptr` points to.
+`ptr->title` is the preferred form.
+
+**11. Where is the bug?**
+
+```cpp
+void play(Song *song) {
+    std::cout << song->title << " (" << song->year << ")\n";
+}
+
+int main() {
+    Song *s = nullptr;
+    play(s);
+    return 0;
+}
+```
+
+**Why is this dangerous, and what is the smallest change to `play` that makes it safe?**
+
+`play` dereferences `song` (`song->title`) without checking that the pointer is non-null first.
+Calling it with `nullptr` reads from address 0, which is undefined behavior --- on most systems it will crash with a segmentation fault.
+
+The smallest safe change is to check the pointer at the top of the function and either return early or throw, so the program never dereferences a null pointer:
+
+```cpp
+void play(Song *song) {
+    if (song == nullptr) {
+        std::cout << "(no song)\n";
+        return;
+    }
+    std::cout << song->title << " (" << song->year << ")\n";
+}
+```
+
+The deeper fix is to use a reference (`Song &`) instead of a pointer when the function never wants to handle "no song", since references cannot be null and the caller is forced to provide a real `Song`.
+
+**12. Think about it: Explain RAII in your own words. Why is `std::unique_ptr` an RAII wrapper around `new`/`delete`? Name two other RAII types you have already seen earlier in this book.**
+
+RAII --- *Resource Acquisition Is Initialization* --- is the C++ idiom that ties the lifetime of a resource to the lifetime of an object on the stack.
+The constructor of the object **acquires** the resource (memory, a file handle, a lock, etc.), and the destructor **releases** it.
+Because C++ guarantees that destructors run when an object goes out of scope --- whether that happens normally, via an early `return`, or because an exception was thrown --- you cannot accidentally forget to release the resource.
+
+`std::unique_ptr<T>` is the RAII wrapper around `new T(...)` / `delete` for heap memory.
+Its constructor takes ownership of a freshly `new`-allocated pointer, and its destructor calls `delete` for you.
+You never write the matching `delete` yourself, and you cannot leak the memory by taking an early `return`.
+
+Two other RAII types you have already seen:
+
+- **`std::vector<T>`** --- the vector's destructor frees the heap buffer that holds its elements.
+- **`std::ofstream` / `std::ifstream`** --- the destructor closes the underlying file handle, so you do not have to call `.close()` yourself in normal code paths.
+
+Both follow the same pattern: a stack object that owns something on the heap or in the OS, and tears it down automatically when its scope ends.
+
+**13. Where is the bug?**
+
+```cpp
+void make_playlist(const std::string &title) {
+    std::string *fav = new std::string(title);
+    if (fav->size() > 100) {
+        return;
+    }
+    std::cout << *fav << "\n";
+    delete fav;
+}
+```
+
+**The function looks fine in the common case but leaks memory in one specific path.**
+**Identify the leak and rewrite the function so it cannot leak no matter which return path is taken (without sprinkling extra `delete` calls everywhere).**
+
+The early-return path leaks:
+
+```cpp
+if (fav->size() > 100) {
+    return;            // <-- fav is never deleted
+}
+```
+
+If the string is longer than 100 characters, the function returns *without* running `delete fav`, and the heap object lives forever (until the process exits).
+Adding another `delete` before the `return` would fix this one path, but the next time someone adds a new return statement they would have to remember to do the same thing.
+
+The correct fix is to stop using raw `new` for owning the heap object and let RAII do the cleanup:
+
+```cpp
+#include <memory>
+
+void make_playlist(const std::string &title) {
+    auto fav = std::make_unique<std::string>(title);
+    if (fav->size() > 100) {
+        return;        // unique_ptr's destructor frees the string here
+    }
+    std::cout << *fav << "\n";
+    // and here, when fav goes out of scope normally
+}
+```
+
+Now there is no `delete` to forget, and *every* exit path --- the early `return`, the normal end of the function, even an exception thrown by `std::cout` --- frees the string automatically.
+That is the whole point of RAII.
+
+**14. Write a program that uses `std::unique_ptr<int>` to wrap a heap integer and then passes the underlying raw pointer to a small C-style function**
+
+```cpp
+void c_api(int *p) {
+    *p += 1;
+}
+```
+
+**Use `.get()` to obtain the raw pointer, call `c_api`, and then print the value.**
+**Why is it important that the `unique_ptr` *keeps* ownership across the call to `c_api` --- in particular, why must `c_api` not call `delete` on its parameter?**
+
+```cpp
+#include <iostream>
+#include <memory>
+
+void c_api(int *p) {
+    *p += 1;
+}
+
+int main() {
+    auto value = std::make_unique<int>(41);
+
+    c_api(value.get());          // hand the raw pointer to the C function
+
+    std::cout << *value << "\n"; // prints 42
+    return 0;
+}
+```
+
+`.get()` returns the raw pointer that the `unique_ptr` is managing without giving up ownership.
+The `unique_ptr` still owns the heap integer; `c_api` only borrows it for the duration of the call.
+
+It is critical that `c_api` does **not** call `delete` on its parameter.
+If it did, the `unique_ptr` would later run its own destructor and call `delete` *again* on the same address --- a classic **double-free** bug, and undefined behavior.
+The rule for raw pointers obtained via `.get()` is "look but do not delete": treat them as observers, never as owners.
+If a function genuinely needs to take ownership instead, hand it the `unique_ptr` itself with `std::move`, which transfers the ownership cleanly.
+
+**15. Think about it: When a `std::string` is moved, no heap memory is allocated or freed. Explain what happens on the stack and on the heap during the move. Why is a move constant-time while a copy is proportional to the string's length?**
+
+A `std::string` typically stores three values on the stack: a pointer to a heap-allocated character buffer, the string's length, and its capacity.
+When you move a string, the move constructor copies those three stack values (the pointer, length, and capacity) from the source to the destination.
+It then resets the source to an empty string --- with libstdc++ the source's pointer is aimed back at its own small-string buffer and its length set to 0 (not `nullptr`; `.data()` must never return null).
+
+No heap memory is allocated or freed.
+The destination now points to the same heap buffer the source used to own, and the source owns nothing.
+This is three pointer-sized assignments regardless of how long the string is --- constant time.
+
+A copy, by contrast, must allocate a new heap buffer of the same size and then copy every character from the source buffer into the new buffer.
+The time is proportional to the string's length.
+For a short string that is negligible, but for a string with millions of characters the difference between a pointer swap and a full memory copy is enormous.
+
+**16. What is wrong with this function?**
+
+```cpp
+std::vector<int> make_data() {
+    std::vector<int> v = {1, 2, 3, 4, 5};
+    return std::move(v);
+}
+```
+
+**The function compiles and runs, but it is slower than it should be.**
+**What optimization does the explicit `std::move` defeat, and what should the return statement look like instead?**
+
+The function compiles and returns the correct result, but the explicit `std::move` defeats **copy elision** (also called return value optimization, or RVO).
+
+When a function returns a local variable, the compiler is allowed to construct the object directly in the caller's memory, skipping both the copy and the move entirely --- zero overhead.
+But `return std::move(v)` does not return a local variable; it returns the result of a `std::move` call, which the compiler cannot elide.
+The result is a guaranteed move instead of a potential elision.
+
+The fix is simply:
+
+```cpp
+std::vector<int> make_data() {
+    std::vector<int> v = {1, 2, 3, 4, 5};
+    return v;
+}
+```
+
+**17. What does this print?**
+
+```cpp
+#include <iostream>
+#include <memory>
+#include <string>
+
+int main() {
+    auto a = std::make_shared<std::string>("Killing Me Softly");
+    std::cout << a.use_count() << std::endl;
+
+    auto b = a;
+    std::cout << a.use_count() << std::endl;
+
+    auto c = std::move(a);
+    std::cout << (a == nullptr) << std::endl;
+    std::cout << b.use_count() << std::endl;
+
+    return 0;
+}
+```
+
+It prints:
+
+```
+1
+2
+1
+2
+```
+
+- After creating `a`, the reference count is 1.
+- After copying `a` to `b`, the reference count is 2.
+- After moving `a` to `c`, `a` is now `nullptr` (prints `1` for the comparison). The move transferred `a`'s ownership to `c` without changing the reference count, so `b.use_count()` is still 2 (shared between `b` and `c`).
+
+**18. What does this print?**
+
+```cpp
+#include <iostream>
+#include <memory>
+#include <string>
+
+int main() {
+    auto song = std::make_shared<std::string>("Doll Parts");
+    std::weak_ptr<std::string> watcher = song;
+
+    std::cout << "before: count=" << song.use_count()
+              << " expired=" << watcher.expired() << "\n";
+
+    if (auto live = watcher.lock()) {
+        std::cout << "alive: " << *live << "\n";
+    }
+
+    song.reset();
+
+    std::cout << "after:  count=" << watcher.use_count()
+              << " expired=" << watcher.expired() << "\n";
+    if (auto live = watcher.lock()) {
+        std::cout << "alive: " << *live << "\n";
+    } else {
+        std::cout << "expired\n";
+    }
+    return 0;
+}
+```
+
+**Why does the second `lock()` produce an empty `shared_ptr`?**
+**What would happen if the program tried `*watcher` directly instead of using `lock()`?**
+
+It prints:
+
+```
+before: count=1 expired=0
+alive: Doll Parts
+after:  count=0 expired=1
+expired
+```
+
+Initially `song` owns the string and `watcher` is a weak observer.
+The reference count is `1`; `watcher.expired()` is `false` (printed as `0`).
+The first `lock()` succeeds and gives us a temporary `shared_ptr` we can dereference.
+
+After `song.reset()` releases the only `shared_ptr`, the count drops to `0` and the string is destroyed.
+`watcher.expired()` is now `true`, and `lock()` returns an empty `shared_ptr` --- so the second `if` falls into the `else` branch.
+
+Trying to dereference `watcher` directly is not even an option: `weak_ptr` does not have `operator*` or `operator->`.
+The library forces you through `.lock()` so the check-then-use pattern is unavoidable.
+If you somehow had a raw pointer to the destroyed object, dereferencing it would be undefined behavior --- which is exactly the bug `weak_ptr` exists to prevent.
+
+# Chapter 4: Inheritance
 
 **1.** **Think about it:** Why does C++ require you to explicitly write `virtual` on a function instead of making all member functions virtual by default, the way Java and Python do?
 
@@ -176,7 +1535,7 @@ Store them in a `std::vector` of `std::unique_ptr<MediaPlayer>` and call `play()
 **Answer:** This is a program exercise --- no single answer.
 The program should define `MediaPlayer` with a pure virtual `play()`, at least two derived classes, store them in a `vector<unique_ptr<MediaPlayer>>`, and call `play()` polymorphically.
 
-# Chapter 2: Templates
+# Chapter 5: Templates
 
 **1.** **Think about it:** Templates generate code at compile time, while virtual functions dispatch at run time.
 What are the trade-offs between these two approaches to polymorphism?
@@ -366,7 +1725,7 @@ The lesson: when you want to return a reference (or any specific type that `auto
 The trailing form is one clean way to do that --- it lets the compiler tell you what is going on, instead of silently giving you a copy.
 You could also write the same intent with leading-form `auto&` or by spelling the type up front.
 
-# Chapter 3: The Standard Template Library
+# Chapter 6: The Standard Template Library
 
 **1.** **Think about it:** Why does `std::map::operator[]` insert a default value when the key is missing, instead of throwing an exception?
 What would the implications be if it threw instead?
@@ -617,7 +1976,7 @@ struct std::hash<Point> {
 Defaulting `operator==` is the C++20 shortcut that compares both members.
 The combined hash is naive but adequate for an example; a real codebase would use a proper hash-combine helper.
 
-# Chapter 4: Ranges, Algorithms, and Lambdas
+# Chapter 7: Ranges, Algorithms, and Lambdas
 
 **1.** **Think about it:** Why do you think the standard library provides both `std::sort(v.begin(), v.end())` and `std::ranges::sort(v)`?
 If the ranges version is simpler, why keep the iterator version?
@@ -882,7 +2241,7 @@ Why does the structured binding `[i, name]` work?
 The structured binding `[i, name]` peels those two pieces apart into named variables.
 This replaces the older indexed-loop idiom (`for (int i = 0; i < v.size(); ++i)`) with something both safer (no off-by-one) and more composable (you can pipe `enumerate` into other views).
 
-# Chapter 5: Enums, constexpr, and Compile-Time Programming
+# Chapter 8: Enums, constexpr, and Compile-Time Programming
 
 **1.** **Think about it:** Why does `enum class` require `static_cast` to convert to `int`, when the old `enum` converted implicitly?
 What bugs does this prevent?
@@ -1091,7 +2450,7 @@ Second, the hints are mostly useful in inner loops where the cost of *being wron
 Trusting the user with a hard directive turns a small win into a possible regression every time the assumption ages out of date.
 Hints let the compiler use them when they help, and ignore them when they don't.
 
-# Chapter 6: Advanced Strings
+# Chapter 9: Advanced Strings
 
 **1.** **Think about it:** Why is `std::string_view` a better function parameter type than `const std::string&` for functions that only read the string?
 What is the main risk of using `string_view`?
@@ -1205,7 +2564,7 @@ Also print the average score.
 **Answer:** This is a program exercise --- no single answer.
 The program should parse "Name:Score" entries, convert scores, and compute the average.
 
-# Chapter 7: Utilities
+# Chapter 10: Utilities
 
 **1.** **Think about it:** Why is `std::optional` better than returning a magic value like `-1` or an empty string to indicate "no result"?
 
@@ -1465,7 +2824,7 @@ Track t{"Crazy in Love", 2003};
 std::cout << t << "\n";
 ```
 
-Mention what the `friend` declaration inside the class buys you here, and how the chapter on hidden friends in Chapter 8 changes the recommendation.
+Mention what the `friend` declaration inside the class buys you here, and how the chapter on hidden friends in Chapter 11 changes the recommendation.
 
 **Answer:**
 
@@ -1494,7 +2853,7 @@ int main() {
 The `friend` declaration *inside* the class is what lets the non-member `operator<<` see the private `title_` and `year_`.
 Without it, you would have to expose getters or make `title_` / `year_` public --- both leak information the rest of the program does not need.
 
-The Chapter 8 hidden-friends idiom takes the same `friend` declaration but places the function definition *inline* inside the class.
+The Chapter 11 hidden-friends idiom takes the same `friend` declaration but places the function definition *inline* inside the class.
 That keeps the function invisible to ordinary lookup until ADL needs it (when someone writes `std::cout << t`), which keeps overload sets small, improves error messages, and blocks unwanted implicit conversions; the effect on compile times is real but modest.
 For new code, prefer hidden friends; the standalone non-member form is fine for textbooks and small programs.
 
@@ -1581,7 +2940,7 @@ That reservation is what lets future C++ standards add new built-in suffixes (a 
 If your code defines `operator""USD` and a future standard adds `USD` to `std`, the two would collide --- and the language's lookup rules might pick the standard version, changing the behavior of your program.
 By forcing user-defined suffixes to start with `_`, the language guarantees that user-space and standard-library suffixes can never collide, no matter what new suffixes the standard adds.
 
-# Chapter 8: Namespaces and the Preprocessor
+# Chapter 11: Namespaces and the Preprocessor
 
 **1.** **Think about it:** Why is `using namespace std;` in a header file dangerous?
 Give a specific example of a name collision it could cause.
@@ -1781,7 +3140,7 @@ It is invisible to ordinary lookup and only appears when ADL specifically search
 That means each `<<` call only sees the operators relevant to its argument types, not every operator the project has ever defined.
 On large codebases, the savings can be a measurable fraction of compile time --- this is the main reason the standard library and Boost moved to hidden friends in their own implementations.
 
-# Chapter 9: RAII and Resource Management
+# Chapter 12: RAII and Resource Management
 
 **1.** **Think about it:** Why is RAII considered one of the most important patterns in C++?
 How does it compare to try/finally in languages like Java and Python?
@@ -2016,7 +3375,7 @@ Explain the rules behind each deduction.
 The rule of thumb: `auto` "thinks like a function parameter" (strips top-level cv and references), `decltype` "thinks like a type query" (preserves whatever the expression's type actually is).
 For perfectly-forward-style code where you need to capture the exact type of an expression --- including reference and const --- reach for `decltype`.
 
-# Chapter 10: Concurrency
+# Chapter 13: Concurrency
 
 **1.** **Think about it:** Why must every `std::thread` be either joined or detached?
 What happens if you destroy a joinable thread?
@@ -2234,7 +3593,7 @@ The result is deterministic because `fetch_add` is atomic --- each increment is 
 With a plain `int`, eight threads writing without synchronization is a data race --- undefined behavior.
 In practice increments get lost when two threads read the same old value and both write back old + 1, so the observed value is indeterminate (typically well below 200010), and the standard makes no promises at all about what the program does.
 
-# Chapter 11: The Filesystem Library
+# Chapter 14: The Filesystem Library
 
 **1.** **Think about it:** Why does `std::filesystem::path` use `/` as the concatenation operator instead of `+`?
 What would go wrong with `+`?
@@ -2338,7 +3697,7 @@ Use `recursive_directory_iterator` to walk the tree.
 **Answer:** This is a program exercise --- no single answer.
 The program should take a directory argument, use `recursive_directory_iterator`, and count files, directories, and total bytes.
 
-# Chapter 12: Best Practices and Common Idioms
+# Chapter 15: Best Practices and Common Idioms
 
 **1.** **Think about it:** Why does the text recommend starting with `const` and removing it only when needed, rather than the other way around?
 
