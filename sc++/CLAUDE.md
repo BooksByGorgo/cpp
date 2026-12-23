@@ -145,6 +145,7 @@ DO NOT MODIFY THE AUTHOR INTRO section before chapter 0. it is written in lowerc
     - integer sizes, ranges, signed vs unsigned, overflow
     - binary addition and subtraction
     - shift operators (`<<`, `>>`)
+    - byte order: big endian vs little endian, when it matters, `std::endian` and `std::byteswap`
 8. Containers
     - std::array
     - std::vector

@@ -52,6 +52,7 @@ Songs, movies, and cultural references appearing in the text, organized by chapt
 
 ## Chapter 7: Numbers
 - 1984 --- George Orwell ("the year George Orwell warned us about" in the bases example)
+- Power Macintosh and Nintendo 64 (90s big-endian machines in the byte order section)
 
 ## Chapter 8: Containers
 - Wannabe --- Spice Girls
