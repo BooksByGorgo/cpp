@@ -2123,6 +2123,113 @@ auto g = 1.0L;    // long double
 Without a suffix, integer literals are `int` and floating-point literals are `double`.
 Each suffix selects a different type at compile time --- the value `1` is the same in every case, but the storage size and value range that the variable can later hold are different.
 
+**19. Calculation: The 32-bit value `0x0A0B0C0D` is stored starting at address 200. Which byte sits at each of the addresses 200, 201, 202, and 203 on a big-endian machine? On a little-endian machine?**
+
+Two hex digits make one byte, so the value splits into the bytes `0A`, `0B`, `0C`, and `0D`, with `0A` the most significant and `0D` the least significant.
+
+| Address | Big endian | Little endian |
+|:-------:|:----------:|:-------------:|
+| 200     | `0A`       | `0D`          |
+| 201     | `0B`       | `0C`          |
+| 202     | `0C`       | `0B`          |
+| 203     | `0D`       | `0A`          |
+
+Big endian puts the big end (`0A`) at the lowest address, so the bytes appear in the order you write them.
+Little endian puts the little end (`0D`) at the lowest address, so they appear reversed.
+
+**20. What does this print?**
+
+```cpp
+std::uint16_t port = 0x1F90;
+std::println("{:#x}", port >> 8);
+std::println("{:#x}", std::byteswap(port));
+```
+
+**Does the output depend on whether the machine is big endian or little endian?**
+
+```
+0x1f
+0x901f
+```
+
+`port >> 8` shifts the low byte (`90`) off the little end and leaves the high byte, `0x1f`.
+`std::byteswap(port)` exchanges the two bytes of the 16-bit value, turning `0x1F90` into `0x901F`.
+
+The output is the same on every machine.
+Shifts and `std::byteswap` work on the *value* of `port`, not on the way its bytes are laid out in memory, so byte order never enters into it.
+
+**21. Where is the bug? A music file stores the length of a track in seconds as a 4-byte big-endian number. The bytes `00 00 01 02` should mean 258 seconds, but on a typical laptop this code prints `33619968`. Why, and how would you fix it?**
+
+```cpp
+std::uint8_t bytes[4] = {0x00, 0x00, 0x01, 0x02};
+std::uint32_t length{};
+std::memcpy(&length, bytes, sizeof(length));
+std::println("{}", length);
+```
+
+`std::memcpy` copies the four bytes into `length` in memory order without asking what they mean.
+The file is big endian, so its first byte (`00`) is the big end, but a typical laptop is little endian and treats the first byte in memory as the *little* end.
+The machine therefore reads the bytes as `0x02010000`, which is 33,619,968, instead of `0x00000102`, which is 258.
+
+The most portable fix is to build the value with shifts, moving the first byte the farthest:
+
+```cpp
+std::uint8_t bytes[4] = {0x00, 0x00, 0x01, 0x02};
+std::uint32_t b0 = bytes[0], b1 = bytes[1];
+std::uint32_t b2 = bytes[2], b3 = bytes[3];
+std::uint32_t length = (b0 << 24) | (b1 << 16) | (b2 << 8) | b3;
+std::println("{}", length);   // 258 on every machine
+```
+
+Another fix is to keep the `std::memcpy` and swap the bytes only when the machine's byte order differs from the file's:
+
+```cpp
+if (std::endian::native == std::endian::little) {
+    length = std::byteswap(length);
+}
+```
+
+**22. Think about it: A text file can be copied from a big-endian machine to a little-endian machine and read back with no conversion, but a file holding the raw bytes of `int` values cannot. Why does text get a free pass?**
+
+Byte order is a disagreement about how to arrange the bytes of a value that needs *more than one* byte.
+The characters in a string like `"258"` are each one byte, and the file stores them in the order they appear in the string, so there is nothing to arrange differently --- every machine reads `'2'`, then `'5'`, then `'8'`.
+The program then turns those characters into a number with something like `std::stoi`, which works on values and gives 258 everywhere.
+
+An `int` is four bytes that only mean something *together*, and the two kinds of machine disagree about which of those bytes is the big end.
+Copy the raw bytes across and the receiving machine assembles them in the opposite order.
+That is why so many file formats and protocols are plain text: it costs more space and more parsing, but it reads the same everywhere.
+
+**23. Write a program that stores the value `1` in a `std::uint32_t`, copies its bytes into an array with `std::memcpy`, and uses the first byte of the array to report whether your machine is big endian or little endian. Check your answer against `std::endian::native`.**
+
+```cpp
+#include <bit>
+#include <cstdint>
+#include <cstring>
+#include <print>
+
+int main() {
+    std::uint32_t one = 1;   // 0x00000001
+
+    std::uint8_t bytes[4];
+    std::memcpy(bytes, &one, sizeof(one));
+
+    // the little end is 01; the other three bytes are 00
+    bool little = (bytes[0] == 1);
+    if (little) {
+        std::println("little endian: the little end came first");
+    } else {
+        std::println("big endian: the big end came first");
+    }
+
+    bool expected = (std::endian::native == std::endian::little);
+    std::println("std::endian agrees: {}", little == expected);
+}
+```
+
+The value `1` is `0x00000001`, so its least significant byte is `01` and its other three bytes are `00`.
+If the first byte in memory is `01`, the little end is stored first and the machine is little endian; if it is `00`, the big end is stored first and the machine is big endian.
+On a typical laptop this prints `little endian: the little end came first` followed by `std::endian agrees: true`.
+
 # Chapter 8: Containers
 
 **1. Think about it: Why does `std::array` require the size as part of its type (e.g., `std::array<int, 5>`) while `std::vector` does not? What trade-off does this create?**
