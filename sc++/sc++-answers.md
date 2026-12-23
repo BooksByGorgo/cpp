@@ -2158,35 +2158,40 @@ std::println("{:#x}", std::byteswap(port));
 The output is the same on every machine.
 Shifts and `std::byteswap` work on the *value* of `port`, not on the way its bytes are laid out in memory, so byte order never enters into it.
 
-**21. Where is the bug? A music file stores the length of a track in seconds as a 4-byte big-endian number. The bytes `00 00 01 02` should mean 258 seconds, but on a typical laptop this code prints `33619968`. Why, and how would you fix it?**
+**21. Where is the bug? A music file stores the length of a track in seconds as a 4-byte big-endian number, so a 258-second track should be written as the bytes `00 00 01 02`. On a typical laptop this code prints `02 01 00 00` instead. Why, and how would you fix it?**
 
 ```cpp
-std::uint8_t bytes[4] = {0x00, 0x00, 0x01, 0x02};
-std::uint32_t length{};
-std::memcpy(&length, bytes, sizeof(length));
-std::println("{}", length);
+std::uint32_t length = 258;
+unsigned char *bytes =
+    reinterpret_cast<unsigned char *>(&length);
+std::println("{:02x} {:02x} {:02x} {:02x}",
+             bytes[0], bytes[1], bytes[2], bytes[3]);
 ```
 
-`std::memcpy` copies the four bytes into `length` in memory order without asking what they mean.
-The file is big endian, so its first byte (`00`) is the big end, but a typical laptop is little endian and treats the first byte in memory as the *little* end.
-The machine therefore reads the bytes as `0x02010000`, which is 33,619,968, instead of `0x00000102`, which is 258.
+The pointer cast shows the bytes of `length` in *memory* order, without asking what order the file format wants.
+The value 258 is `0x00000102`, and a typical laptop is little endian, so it stores the little end (`02`) at the lowest address and the bytes come out as `02 01 00 00`.
+On a big-endian machine the same code would happen to print the right answer, which is exactly what makes this kind of bug hard to spot.
 
-The most portable fix is to build the value with shifts, moving the first byte the farthest:
+The most portable fix is to pick the bytes out by value with shifts and masks, which start at the big end on every machine:
 
 ```cpp
-std::uint8_t bytes[4] = {0x00, 0x00, 0x01, 0x02};
-std::uint32_t b0 = bytes[0], b1 = bytes[1];
-std::uint32_t b2 = bytes[2], b3 = bytes[3];
-std::uint32_t length = (b0 << 24) | (b1 << 16) | (b2 << 8) | b3;
-std::println("{}", length);   // 258 on every machine
+std::uint32_t length = 258;
+std::println("{:02x} {:02x} {:02x} {:02x}",
+             (length >> 24) & 0xFF, (length >> 16) & 0xFF,
+             (length >> 8) & 0xFF, length & 0xFF);
 ```
 
-Another fix is to keep the `std::memcpy` and swap the bytes only when the machine's byte order differs from the file's:
+Another fix is to keep the pointer cast and swap the bytes first, but only when the machine's byte order differs from the file's:
 
 ```cpp
+std::uint32_t length = 258;
 if (std::endian::native == std::endian::little) {
     length = std::byteswap(length);
 }
+unsigned char *bytes =
+    reinterpret_cast<unsigned char *>(&length);
+std::println("{:02x} {:02x} {:02x} {:02x}",
+             bytes[0], bytes[1], bytes[2], bytes[3]);
 ```
 
 **22. Think about it: A text file can be copied from a big-endian machine to a little-endian machine and read back with no conversion, but a file holding the raw bytes of `int` values cannot. Why does text get a free pass?**
@@ -2199,19 +2204,17 @@ An `int` is four bytes that only mean something *together*, and the two kinds of
 Copy the raw bytes across and the receiving machine assembles them in the opposite order.
 That is why so many file formats and protocols are plain text: it costs more space and more parsing, but it reads the same everywhere.
 
-**23. Write a program that stores the value `1` in a `std::uint32_t`, copies its bytes into an array with `std::memcpy`, and uses the first byte of the array to report whether your machine is big endian or little endian. Check your answer against `std::endian::native`.**
+**23. Write a program that stores the value `1` in a `std::uint32_t`, uses a pointer cast to look at its first byte in memory, and uses that byte to report whether your machine is big endian or little endian. Check your answer against `std::endian::native`.**
 
 ```cpp
 #include <bit>
 #include <cstdint>
-#include <cstring>
 #include <print>
 
 int main() {
     std::uint32_t one = 1;   // 0x00000001
 
-    std::uint8_t bytes[4];
-    std::memcpy(bytes, &one, sizeof(one));
+    unsigned char *bytes = reinterpret_cast<unsigned char *>(&one);
 
     // the little end is 01; the other three bytes are 00
     bool little = (bytes[0] == 1);
