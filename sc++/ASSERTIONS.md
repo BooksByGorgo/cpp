@@ -226,9 +226,13 @@ All other rows give the reason the statement stands uncited.
 | ch13 | 349 | popularity | Two of the most common bugs are **memory leaks** and **dangling pointers**. | folklore; no canonical source |
 | ch13 | 390 | best practice | **Trap:** After `delete`, set the pointer to `nullptr` if you plan to keep the pointer variable around. | author's guidance; rationale in the text |
 | ch13 | 395 | popularity | These problems are why modern C++ strongly discourages using raw `new` and `delete`. | added [Core Guidelines R.11](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rr-newdelete) |
-| ch13 | 469 | empirical | A `std::string` typically contains a pointer to a heap-allocated character buffer, a length, and a capacity --- all stored on the stack: | implementation detail; hedged with "typically" (SSO varies) |
-| ch13 | 571 | empirical | In practice, the compiler applies **copy elision** (also called **return value optimization**, or RVO) to avoid copies entirely. | verifiable: C++17 guarantees elision for prvalues |
-| ch13 | 586 | best practice | **Tip:** Do not write `return std::move(local);` from a function. | added [Core Guidelines F.48](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rf-return-move-local) |
+| ch13 | 496 | empirical | The last line of output comes from the C library, which happened to detect the second `delete[]` and stopped the program; undefined behavior does not promise a message that helpful. | verifiable by running the example; hedged as one platform's behavior |
+| ch13 | 516 | empirical | **Trap:** `-Wall -Wextra` does not report any of this. | verifiable by compiling the example with g++ and clang++ |
+| ch13 | 525 | best practice | The first is to stop managing the memory yourself. | added [Core Guidelines C.20](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rc-zero) |
+| ch13 | 545 | best practice | A class that defines a destructor or any one of the copy and move operations almost always needs to define all of them. | added [Core Guidelines C.21](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rc-five) |
+| ch13 | 616 | empirical | A `std::string` typically contains a pointer to a heap-allocated character buffer, a length, and a capacity --- all stored on the stack: | implementation detail; hedged with "typically" (SSO varies) |
+| ch13 | 718 | empirical | In practice, the compiler applies **copy elision** (also called **return value optimization**, or RVO) to avoid copies entirely. | verifiable: C++17 guarantees elision for prvalues |
+| ch13 | 733 | best practice | **Tip:** Do not write `return std::move(local);` from a function. | added [Core Guidelines F.48](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rf-return-move-local) |
 | ch14 | 73 | best practice | **Tip:** Prefer `return` from `main()` when possible. | author's guidance; rationale in the text |
 | ch14 | 151 | popularity | **Tip:** In practice, you rarely need to write `extern "C"` declarations yourself. | folklore; no canonical source |
 | ch14 | 262 | popularity | `static_cast` is the most common cast. | folklore; no canonical source |
