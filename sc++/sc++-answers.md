@@ -2272,8 +2272,8 @@ The point moved three places to the left, so the exponent is 3.
 | `19.95` | 95 | 2 | 25 | no | no |
 
 Only `0.25`, `0.625`, and `12.50` can be stored exactly.
-The quick check throws out `3.1` and `28.8` right away, because their last digits are not 5.
-The other three failures all end in 5, which is why the full rule is needed.
+For `3.1` and `28.8`, X is a single digit that is not a multiple of 5, so they fail right away.
+The other three failures all end in 5, so you have to check them against 5^N^ to rule them out.
 Watch the zeros: the trailing zero in `12.50` is dropped, so N is 1, but the zero at the front of `0.025` counts, so N is 3 and 25 is not a multiple of 125.
 
 **26. What does this print?**
