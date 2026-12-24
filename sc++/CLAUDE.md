@@ -79,6 +79,12 @@ No previous programming experience is assumed.
 - when adding or changing a reference in the text, update PLAYLIST.md to match
 - avoid references to guns (including ammunition) and violence
 
+# next 90s references
+
+the next 90s songs to use
+
+(all used --- add more here)
+
 ## Cross-References Between Chapters
 
 - when a concept is introduced in one chapter and used in a later chapter, reference the earlier chapter rather than re-explaining it
@@ -125,6 +131,7 @@ DO NOT MODIFY THE AUTHOR INTRO section before chapter 0. it is written in lowerc
     - while loop/do while
         - break/continue
     - for loops
+    - reading until the input ends: `while (std::cin >> x)`, ending the input (Ctrl+D, Ctrl+Z, `<`, `|`), `eof()` after the loop, ways to test `std::cin`
     - switch statements
 6. Functions
     - declarations vs definitions, forward declarations, void parameter lists
@@ -154,6 +161,7 @@ DO NOT MODIFY THE AUTHOR INTRO section before chapter 0. it is written in lowerc
 9. I/O streams
     - string streams
     - file streams
+    - error handling: the three state flags and why there are three, what a stream used as a condition tests, recovering with `clear()`
 10. std::format and std::print
     - formatted I/O with std::format and std::print
     - Header: `#include <format>` or `#include <print>`

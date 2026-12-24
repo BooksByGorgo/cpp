@@ -83,12 +83,15 @@ All other rows give the reason the statement stands uncited.
 | ch05 | 331 | historical | There is a proposal to add it (and the C committee already adopted named loops for the next C standard), so hopefully some day. | added [WG14 N3355](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3355.htm) |
 | ch05 | 339 | popularity | The `for` loop is the most common loop in C++. | folklore; no canonical source |
 | ch05 | 385 | best practice | **Tip:** Declare loop variables inside the `for` statement when possible: `for (int i = 0; ...)`. | author's guidance; rationale in the text |
-| ch05 | 452 | empirical | Because the compiler knows every case value up front, it can verify that no two cases collide, and it can compile the whole statement into a single computed jump --- often a table indexed by the value --- instead of testing the cases one at a time. | verifiable against the toolchain/standard |
-| ch05 | 476 | opinion | The most important thing to understand about `switch` is **fall-through** behavior. | author's opinion |
-| ch05 | 502 | popularity | But accidental fall-through is a frequent bug: | folklore; no canonical source |
-| ch05 | 518 | best practice | **Trap:** Every `case` should end with `break` unless you intentionally want fall-through. | added [Core Guidelines ES.78](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#res-break) |
-| ch05 | 526 | best practice | It is optional, but good practice to always include one --- it catches unexpected values and makes your intent clear. | author's guidance; rationale in the text |
-| ch05 | 529 | popularity | Put it last anyway: that is where programmers look for it, and a `default` buried in the middle of a `switch` is easy to miss when reading. | folklore; no canonical source |
+| ch05 | 477 | empirical | - **The keyboard on Windows:** press Ctrl+Z at the start of a line, and then press Enter. | added [Microsoft, C Runtime Library Reference: _read](https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/read) |
+| ch05 | 511 | empirical | On Linux and macOS, Ctrl+Z does not end the input either: it suspends the program and returns you to the shell, where the `fg` command resumes it. | added [IEEE Std 1003.1-2024 (POSIX), General Terminal Interface, Section 11.1.9](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap11.html) |
+| ch05 | 517 | empirical | At the start of a line that is zero bytes, and a read that returns zero bytes is how the operating system indicates end-of-file. | added [IEEE Std 1003.1-2024 (POSIX), General Terminal Interface, Section 11.1.9](https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap11.html) |
+| ch05 | 663 | empirical | Because the compiler knows every case value up front, it can verify that no two cases collide, and it can compile the whole statement into a single computed jump --- often a table indexed by the value --- instead of testing the cases one at a time. | verifiable against the toolchain/standard |
+| ch05 | 687 | opinion | The most important thing to understand about `switch` is **fall-through** behavior. | author's opinion |
+| ch05 | 713 | popularity | But accidental fall-through is a frequent bug: | folklore; no canonical source |
+| ch05 | 729 | best practice | **Trap:** Every `case` should end with `break` unless you intentionally want fall-through. | added [Core Guidelines ES.78](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#res-break) |
+| ch05 | 737 | best practice | It is optional, but good practice to always include one --- it catches unexpected values and makes your intent clear. | author's guidance; rationale in the text |
+| ch05 | 740 | popularity | Put it last anyway: that is where programmers look for it, and a `default` buried in the middle of a `switch` is easy to miss when reading. | folklore; no canonical source |
 | ch06 | 36 | popularity | Write them anyway, because a declaration is often all another programmer reads. | folklore; no canonical source |
 | ch06 | 68 | best practice | **Tip:** You can usually avoid forward declarations by placing function definitions above where they are called (mutually recursive functions are the one case where you cannot). | author's guidance; rationale in the text |
 | ch06 | 115 | empirical | Modern compilers decide on their own whether to inline a call, regardless of the keyword. | verifiable against the toolchain/standard |
@@ -162,9 +165,10 @@ All other rows give the reason the statement stands uncited.
 | ch09 | 329 | popularity | The most common pattern is reading line by line with `std::getline`: | folklore; no canonical source |
 | ch09 | 392 | best practice | You should call `.close()` when you are done with a file. | author's guidance; rationale in the text |
 | ch09 | 404 | best practice | **Tip:** While files close automatically when the stream goes out of scope, calling `.close()` explicitly makes your intent clear and ensures data is flushed immediately. | author's guidance; rationale in the text |
-| ch09 | 488 | popularity | The most common recoverable failure is a type mismatch during extraction: asking `>>` for an `int` when the next token is not a number. | folklore; no canonical source |
-| ch09 | 533 | best practice | **Trap:** Do not loop on `while (!file.eof())`. | author's guidance; rationale in the text |
-| ch09 | 538 | popularity | Streams can be configured to throw exceptions on failure in addition to setting flags --- every stream has an `exceptions()` member that selects which flags should throw --- but checking states is the idiomatic default for I/O. | folklore; no canonical source |
+| ch09 | 606 | best practice | For the same reason `if (in)` and `if (in.good())` are different tests, and the stream itself is the one to use. | author's guidance; rationale in the text |
+| ch09 | 622 | popularity | The most common recoverable failure is a type mismatch during extraction: asking `>>` for an `int` when the next token is not a number. | folklore; no canonical source |
+| ch09 | 665 | best practice | **Trap:** Do not loop on `while (!file.eof())`. | author's guidance; rationale in the text |
+| ch09 | 670 | popularity | Streams can be configured to throw exceptions on failure in addition to setting flags --- every stream has an `exceptions()` member that selects which flags should throw --- but checking states is the idiomatic default for I/O. | folklore; no canonical source |
 | ch10 | 15 | opinion | Mixing text and values with lots of `<<` operators quickly gets hard to read. | author's opinion |
 | ch10 | 223 | best practice | If your compiler supports C++20 or later, prefer `std::format` for any non-trivial formatting. | author's guidance; rationale in the text |
 | ch10 | 265 | opinion | These are the modern replacements for `std::cout <<`. | author's opinion |

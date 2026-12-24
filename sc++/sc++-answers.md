@@ -1458,6 +1458,142 @@ if (pos != std::string::npos) {
 The original is better because it makes the intent visible: `pos` is only meaningful inside the `if`.
 The non-initializer version leaves `pos` lying around in the surrounding scope, where a later reader might accidentally read it (and get `npos` from a missing find) or reuse the name for something else.
 
+**14. What does this print? The first `latefees` program, the one with no check after the loop, is run like this:**
+
+```
+echo 2 4 six 8 | ./latefees
+```
+
+**What does it print, and what happens to the `8`?**
+
+```
+You owe Blockbuster $6
+```
+
+The loop reads `2` and `4` and adds them up.
+The third read finds `six`, which is not an `int`, so the read fails and the loop ends.
+The `8` is never read.
+This version has no check after the loop, so it prints the total of the two fees it did read, as if the list had been complete.
+
+**15. Calculation: How many times does the body of this loop run when the input is `1 2 3 4.5 6`, and what does the program print?**
+
+```cpp
+#include <iostream>
+
+int main() {
+    int n;
+    int count = 0;
+    int total = 0;
+
+    while (std::cin >> n) {
+        count++;
+        total += n;
+    }
+
+    std::cout << count << " " << total << "\n";
+    return 0;
+}
+```
+
+The body runs 4 times, and the program prints `4 10`.
+
+The first three reads take `1`, `2`, and `3`.
+The fourth read starts at `4.5`.
+An `int` cannot contain a `.`, so `>>` takes the `4` and stops there, and that read succeeds.
+The fifth read starts at `.5`, which is not the start of an `int`, so it fails and the loop ends.
+The `6` is never read.
+After the loop `std::cin.eof()` is false, because the loop was stopped by bad input and not by the end of the input.
+
+**16. Where is the bug? This program is supposed to print the total, or complain when the input has something in it that is not a fee. It prints `That is not a fee` even when the input is `3 3 5`.**
+
+```cpp
+#include <iostream>
+
+int main() {
+    int total = 0;
+    int fee;
+
+    while (std::cin >> fee) {
+        total += fee;
+    }
+
+    if (std::cin) {
+        std::cout << "You owe Blockbuster $" << total << "\n";
+    } else {
+        std::cout << "That is not a fee\n";
+    }
+    return 0;
+}
+```
+
+The loop ends only when a read fails, so `std::cin` is always false once the loop is over.
+The `if (std::cin)` after the loop can never be true, whatever the input was.
+
+The question to ask after the loop is *why* the read failed, and that is what `eof()` answers:
+
+```cpp
+if (std::cin.eof()) {
+    std::cout << "You owe Blockbuster $" << total << "\n";
+} else {
+    std::cout << "That is not a fee\n";
+}
+```
+
+**17. Think about it: A loop that reads `int` values with `while (std::cin >> n)` can stop before the end of the input. Can a loop that reads `std::string` values with `while (std::cin >> word)` do the same? Why or why not?**
+
+No.
+A read into an `int` fails when the next thing in the input is not a number, so bad input can stop that loop early.
+A read into a `std::string` takes any run of characters up to the next whitespace, so no input is invalid for it.
+The only thing that makes that read fail is running out of input, so the loop always reaches the end.
+
+**18. Write a program that reads words until the input ends, then prints how many words it read and how many of them were `da`. Test it three ways: by typing the words and ending the input from the keyboard, with a pipe, and with `<` and a file you create. With the pipe, `echo da ba dee da ba daa | ./dabadee` should print `6 words, 2 of them da`.**
+
+```cpp
+#include <iostream>
+#include <string>
+
+int main() {
+    std::string word;
+    int words = 0;
+    int das = 0;
+
+    while (std::cin >> word) {
+        words++;
+        if (word == "da") {
+            das++;
+        }
+    }
+
+    std::cout << words << " words, " << das << " of them da\n";
+    return 0;
+}
+```
+
+From the keyboard, type the words, press Enter, and then press Ctrl+D on Linux or macOS, or Ctrl+Z and then Enter on Windows:
+
+```
+./dabadee
+da ba dee da ba daa
+6 words, 2 of them da
+```
+
+With a pipe:
+
+```
+echo da ba dee da ba daa | ./dabadee
+6 words, 2 of them da
+```
+
+With a file called `blue.txt` that holds the same line:
+
+```
+./dabadee < blue.txt
+6 words, 2 of them da
+```
+
+The program needs no check after the loop.
+A read into a `std::string` cannot fail on bad input, so when the loop ends, the input has ended.
+
 # Chapter 6: Functions
 
 **1. Think about it: Why does C++ pass arguments by value by default instead of by reference? What advantage does this give you in terms of reasoning about your code?**
@@ -3044,6 +3180,163 @@ That failure sets the fail flag but not the eof flag --- the stream stopped on b
 So `eof()` prints `0` and `fail()` prints `1`.
 If the input had been `"3 2"` instead, the output would be `5 1 1`: the final read attempt fails because the input ran out, which sets *both* the eof flag and the fail flag.
 
+**14. What does this print?**
+
+```cpp
+#include <iostream>
+#include <sstream>
+#include <string>
+
+int main() {
+    std::istringstream in("3 strikes");
+    int n;
+    std::string word;
+
+    in >> n >> word;
+    std::cout << in.good() << in.eof() << in.fail()
+              << (in ? " yes" : " no") << "\n";
+
+    in >> word;
+    std::cout << in.good() << in.eof() << in.fail()
+              << (in ? " yes" : " no") << "\n";
+    return 0;
+}
+```
+
+```
+010 yes
+011 no
+```
+
+The first statement reads `3` and then `strikes`.
+`strikes` is the last thing in the input, so `>>` reaches the end of the input while reading it.
+That sets `eofbit`, which makes `good()` false and `eof()` true.
+The read succeeded, so `fail()` is false and the stream still converts to `true`.
+
+The second read finds nothing left, so it fails.
+Now `fail()` is true as well, and the stream converts to `false`.
+
+**15. Where is the bug? This program is supposed to print `total: 60`, but it prints `total: 90`. Why? What would it do if the input were `"10 20 x\n"`?**
+
+```cpp
+#include <iostream>
+#include <sstream>
+
+int main() {
+    std::istringstream in("10 20 30\n");
+    int n = 0;
+    int total = 0;
+
+    while (!in.eof()) {
+        in >> n;
+        total += n;
+    }
+
+    std::cout << "total: " << total << "\n";
+    return 0;
+}
+```
+
+`eof()` reports what earlier reads found.
+It does not say whether the next read will succeed.
+After the read of `30` the newline is still waiting in the stream, so the stream has not reached the end yet and `eof()` is false.
+The loop runs a fourth time.
+That read finds nothing but the newline, fails, and leaves `n` holding `30`, which is added to the total a second time.
+
+The fix is to loop on the read itself:
+
+```cpp
+while (in >> n) {
+    total += n;
+}
+```
+
+With `"10 20 x\n"` the original loop never ends.
+The read of `x` fails without reaching the end of the input, and from then on every read does nothing, so `eof()` never becomes true.
+
+**16. Calculation: How many of the four reads succeed, and what does this program print?**
+
+```cpp
+#include <iostream>
+#include <sstream>
+
+int main() {
+    std::istringstream in("1 2 x 4");
+    int a = -1;
+    int b = -1;
+    int c = -1;
+    int d = -1;
+
+    in >> a >> b >> c >> d;
+    std::cout << a << " " << b << " " << c << " " << d << "\n";
+    return 0;
+}
+```
+
+Two reads succeed, and the program prints `1 2 0 -1`.
+
+The reads into `a` and `b` succeed.
+The read into `c` finds `x`, which is not an `int`.
+A read that fails on bad data stores `0`, so `c` is `0`.
+The stream has now failed, so the read into `d` does nothing and `d` keeps its starting value of `-1`.
+The `4` is never read.
+
+**17. Think about it: Reaching the end of the input and failing to read are recorded in two separate flags. Describe a situation where `eofbit` is set and `failbit` is not. What would a program get wrong if a stream had only one flag for both?**
+
+Reading the last value in the input sets `eofbit` without `failbit` when nothing follows that value.
+In `std::istringstream in("42"); in >> n;` the read has to look past the `2` to find out that the number is finished.
+It finds the end of the input, so `eofbit` is set, but `n` is `42` and the read succeeded.
+
+With one flag for both, the program could not tell "I read the last value" from "I did not read a value".
+A loop such as `while (in >> n)` would have to choose between discarding a last value that was read correctly and using a value that was never read.
+After the loop, the program also could not tell input that ended normally from input that had bad data in it, because both would leave the same flag set.
+
+**18. Write a program that reads values separated by whitespace from `std::cin` until the input ends, adds up the ones that are integers, and skips the ones that are not. Print the total and the number of values skipped. For example, `echo 7 11 eleven 42 | ./tally` should print `total: 60` and `skipped: 1`. Your loop needs a different response for each of the three state flags.**
+
+```cpp
+#include <iostream>
+#include <string>
+
+int main() {
+    int total = 0;
+    int skipped = 0;
+    int n;
+
+    while (true) {
+        if (std::cin >> n) {
+            total += n;
+        } else if (std::cin.bad()) {
+            std::cerr << "unrecoverable input error\n";
+            return 1;
+        } else if (std::cin.eof()) {
+            break;
+        } else {
+            std::cin.clear();
+            std::string junk;
+            std::cin >> junk;
+            skipped++;
+        }
+    }
+
+    std::cout << "total: " << total << "\n";
+    std::cout << "skipped: " << skipped << "\n";
+    return 0;
+}
+```
+
+```
+echo 7 11 eleven 42 | ./tally
+total: 60
+skipped: 1
+```
+
+When a read fails, the loop asks the stream why, and each answer gets its own response.
+`bad()` means the stream has an unrecoverable error, so the program stops.
+`eof()` means the input is finished, so the loop ends and the program prints its results.
+Anything else is bad data, so the program calls `clear()`, reads the bad value into a `std::string` to get past it, and keeps going.
+
+`bad()` is checked first because a stream with an unrecoverable error can have the other flags set as well.
+
 # Chapter 10: std::format and std::print
 
 **1. What does `std::format("{:>8.2f}", 3.1)` produce? How many characters wide is the result?**
@@ -4279,7 +4572,7 @@ Use `exceptions()` when the data comes from a file that another program wrote an
 If any read fails, the file is damaged and the program cannot continue, so one `catch` block that reports the damaged file is all the error handling the program needs.
 The reading code is also shorter and easier to follow, because it contains only the reads.
 
-**15. Write a program that reads a jersey number, a last name, and a points total from `std::cin` --- for example `23 Jordan 38` --- and prints a line like `Jordan (#23) scored 38 points`. Use `std::cin.exceptions()` and a single `catch` block that prints one message if the input ended too soon and a different message if it had bad data in it. Test it with good input, with a word where a number should be, and with input that stops after the name. (To end the input from the keyboard, press Ctrl+D on Linux or macOS, or Ctrl+Z and then Enter on Windows.)**
+**15. Write a program that reads a jersey number, a last name, and a points total from `std::cin` --- for example `23 Jordan 38` --- and prints a line like `Jordan (#23) scored 38 points`. Use `std::cin.exceptions()` and a single `catch` block that prints one message if the input ended too soon and a different message if it had bad data in it. Test it with good input, with a word where a number should be, and with input that stops after the name. (Chapter 5 showed how to end the input from the keyboard.)**
 
 ```cpp
 #include <iostream>

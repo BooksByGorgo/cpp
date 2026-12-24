@@ -39,6 +39,8 @@ Songs, movies, and cultural references appearing in the text, organized by chapt
 - Black Hole Sun --- Soundgarden (if-with-initializer example)
 - Mr. Jones --- Counting Crows (if-with-initializer exercise)
 - Wonderwall / Creep / Linger (range-for exercise; repeats of ch02/ch08 entries)
+- Blockbuster late fees and tape rentals (reading-until-the-input-ends examples)
+- Blue (Da Ba Dee) --- Eiffel 65 (word-counting exercise)
 
 ## Chapter 6: Functions
 - I Want It That Way --- Backstreet Boys
