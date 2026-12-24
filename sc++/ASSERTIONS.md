@@ -26,19 +26,22 @@ All other rows give the reason the statement stands uncited.
 | ch01 | 35 | popularity | The `c++` command you will meet shortly runs both tools for you, which is why programmers usually say "compiling" for the whole pipeline. | folklore; no canonical source |
 | ch01 | 39 | historical | Every programming journey begins with the same tradition: printing "Hello, World!" to the screen. | folklore; K&R popularized it --- could cite [@KernighanRitchie1988] if desired |
 | ch01 | 107 | empirical | For most programs, `"\n"` is fine and slightly faster. | verifiable: `std::endl` flushes the stream, `"\n"` does not |
-| ch01 | 117 | popularity | Forgetting a semicolon is one of the most common mistakes beginners make, and the compiler error message can be confusing because it may point to the *next* line rather than the line with the missing semicolon. | folklore; no canonical source |
-| ch01 | 162 | popularity | Most projects you work on will have a style guide --- often explicit, sometimes just implicit in the surrounding code. | folklore; no canonical source |
-| ch01 | 164 | historical | Style wars have flared up over the years, the most famous being tabs-vs-spaces --- should you indent with a tab or with spaces? --- and two-vs-four spaces of indentation. | well-known history; no single source |
-| ch01 | 167 | opinion | The best way to do that in any codebase is to use a style consistently. | author's opinion |
-| ch01 | 186 | popularity | The most common is the line comment, which starts with `//` and runs to the end of the line: | folklore; no canonical source |
-| ch01 | 203 | popularity | You can also use `/* ... */` in the middle of a line to comment out a small piece of an expression, but in practice almost everyone reaches for `//` first. | folklore; no canonical source |
-| ch01 | 219 | popularity | C++ source files typically end in `.cpp`. | folklore; no canonical source |
-| ch01 | 240 | best practice | **Tip:** Always compile with warnings enabled and pin a language version. | author's guidance; rationale in the text |
-| ch01 | 245 | empirical | `-O2` enables optimization, which often surfaces additional warnings the unoptimized build hides. | verifiable against the toolchain/standard |
-| ch01 | 286 | popularity | It is fine for small programs while you are learning, but be aware that many professional C++ programmers avoid it. | folklore; no canonical source |
-| ch01 | 422 | popularity | The others are rare in modern code --- `\a` rings the terminal bell, `\b` and `\f` come from the days of teletype printers, and `\?` exists only to defeat an obscure C feature called **trigraphs** that you will probably never see. | folklore; no canonical source |
-| ch01 | 521 | empirical | `argv[0]` is always the program name | inaccurate as stated --- `argv[0]` is implementation-defined and may be empty; candidate for a text fix, not a citation |
-| ch01 | 543 | best practice | **Tip:** Always validate command-line arguments before using them. | author's guidance; rationale in the text |
+| ch01 | 126 | empirical | An exit code of `0` reports that the program succeeded, and any other value reports that it failed. | convention; the C++ standard defines `0` and `EXIT_SUCCESS` as successful termination, and shells treat any other value as failure |
+| ch01 | 143 | popularity | Forgetting a semicolon is one of the most common mistakes beginners make, and the compiler error message can be confusing because it may point to the *next* line rather than the line with the missing semicolon. | folklore; no canonical source |
+| ch01 | 188 | popularity | Most projects you work on will have a style guide --- often explicit, sometimes just implicit in the surrounding code. | folklore; no canonical source |
+| ch01 | 190 | historical | Style wars have flared up over the years, the most famous being tabs-vs-spaces --- should you indent with a tab or with spaces? --- and two-vs-four spaces of indentation. | well-known history; no single source |
+| ch01 | 193 | opinion | The best way to do that in any codebase is to use a style consistently. | author's opinion |
+| ch01 | 212 | popularity | The most common is the line comment, which starts with `//` and runs to the end of the line: | folklore; no canonical source |
+| ch01 | 229 | popularity | You can also use `/* ... */` in the middle of a line to comment out a small piece of an expression, but in practice almost everyone reaches for `//` first. | folklore; no canonical source |
+| ch01 | 245 | popularity | C++ source files typically end in `.cpp`. | folklore; no canonical source |
+| ch01 | 266 | best practice | **Tip:** Always compile with warnings enabled and pin a language version. | author's guidance; rationale in the text |
+| ch01 | 271 | empirical | `-O2` enables optimization, which often surfaces additional warnings the unoptimized build hides. | verifiable against the toolchain/standard |
+| ch01 | 312 | popularity | It is fine for small programs while you are learning, but be aware that many professional C++ programmers avoid it. | folklore; no canonical source |
+| ch01 | 448 | popularity | The others are rare in modern code --- `\a` rings the terminal bell, `\b` and `\f` come from the days of teletype printers, and `\?` exists only to defeat an obscure C feature called **trigraphs** that you will probably never see. | folklore; no canonical source |
+| ch01 | 547 | empirical | `argv[0]` is always the program name | inaccurate as stated --- `argv[0]` is implementation-defined and may be empty; candidate for a text fix, not a citation |
+| ch01 | 587 | empirical | In the Windows Command Prompt the command is `echo %ERRORLEVEL%`, and in PowerShell it is `echo $LASTEXITCODE`. | verifiable in each shell; checked against Microsoft's documentation, not run |
+| ch01 | 590 | best practice | **Trap:** Keep exit codes between 0 and 255. | added [IEEE Std 1003.1-2024 (POSIX), exit](https://pubs.opengroup.org/onlinepubs/9799919799/functions/exit.html) |
+| ch01 | 595 | best practice | **Tip:** Always validate command-line arguments before using them. | author's guidance; rationale in the text |
 | ch02 | 37 | empirical | On most modern systems: | platform generality; verifiable against mainstream ABIs |
 | ch02 | 89 | empirical | These types are guaranteed to be exactly the named width on every platform that provides them (all mainstream ones do), so the same code reads the same bytes everywhere. | platform generality; verifiable against mainstream ABIs |
 | ch02 | 93 | best practice | For everyday counters and indices, plain `int` and `std::size_t` are still the right defaults --- they are usually the most efficient size for the CPU you are running on. | author's guidance; rationale in the text |
