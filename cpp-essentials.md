@@ -68,11 +68,11 @@ and a suggested textbook mapping:
 | `this` pointer              | implicit pointer to current object, returning `*this` for chaining                                   | [F]     | sc++      |
 | `static` members            | class-level data and functions, no `this`, inline static (C++17)                                     | [I]     | cc++      |
 | `const` member functions    | promise not to modify object state, enables calling on const objects/references                      | [F]     | sc++      |
-| copy constructor            | deep vs shallow copy, when compiler generates one, when to write your own                            | [F]     | sc++      |
-| copy assignment operator    | self-assignment check, copy-and-swap idiom                                                           | [F]     | sc++      |
-| move constructor            | transfer ownership of resources (C++11), `std::move`, leaving source in valid-but-unspecified state  | [F]     | sc++      |
-| move assignment operator    | same as move constructor but for assignment                                                          | [F]     | sc++      |
-| rule of zero / three / five | if you define any of destructor/copy/move, define all; if possible, define none (rule of zero)       | [F]     | sc++      |
+| copy constructor            | deep vs shallow copy, when compiler generates one, when to write your own                            | [F]     | cc++      |
+| copy assignment operator    | self-assignment check, copy-and-swap idiom                                                           | [F]     | cc++      |
+| move constructor            | transfer ownership of resources (C++11), `std::move`, leaving source in valid-but-unspecified state  | [F]     | cc++      |
+| move assignment operator    | same as move constructor but for assignment                                                          | [F]     | cc++      |
+| rule of zero / three / five | if you define any of destructor/copy/move, define all; if possible, define none (rule of zero)       | [F]     | cc++      |
 | operator overloading        | member vs non-member, canonical forms (`operator==`, `operator<=>` (C++20)), stream operators        | [F]     | sc++      |
 | `friend`                    | granting access to non-members, friend functions vs friend classes, hidden friends idiom             | [I]     | cc++      |
 | enumerations                | `enum` (unscoped), `enum class` (scoped, C++11), underlying type, `using enum` (C++20)               | [F]     | sc++      |
@@ -123,9 +123,9 @@ and a suggested textbook mapping:
 | stack vs heap        | automatic vs dynamic storage, performance implications, stack overflow                                                   | [F]   | sc++ |
 | `new` / `delete`     | dynamic allocation, array forms, why to avoid raw `new`/`delete` in modern C++                                           | [F]   | sc++ |
 | RAII                 | resource acquisition is initialization -- the single most important C++ idiom, ties resource lifetime to object lifetime | [I]   | cc++ |
-| `std::unique_ptr`    | exclusive ownership smart pointer (C++11), `std::make_unique` (C++14), custom deleters                                   | [F]   | sc++ |
-| `std::shared_ptr`    | shared ownership with reference counting, `std::make_shared`, overhead, thread safety of the control block               | [F]   | sc++ |
-| `std::weak_ptr`      | non-owning observer of `shared_ptr`, breaks circular references                                                          | [F]   | sc++ |
+| `std::unique_ptr`    | exclusive ownership smart pointer (C++11), `std::make_unique` (C++14), custom deleters                                   | [F]   | cc++ |
+| `std::shared_ptr`    | shared ownership with reference counting, `std::make_shared`, overhead, thread safety of the control block               | [F]   | cc++ |
+| `std::weak_ptr`      | non-owning observer of `shared_ptr`, breaks circular references                                                          | [F]   | cc++ |
 | move semantics       | transferring resources instead of copying, rvalue references, `std::move` is just a cast                                 | [F]   | sc++ |
 | perfect forwarding   | `std::forward`, forwarding references (`T&&` in template context), preserving value category                             | [A]   | mc++ |
 | copy elision and RVO | compiler optimization that eliminates copies, guaranteed in C++17 (prvalues)                                             | [I]   | cc++ |

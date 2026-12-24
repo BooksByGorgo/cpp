@@ -5,11 +5,11 @@ FRONTMATTER := frontmatter-lulu.yaml
 
 SC_PART := lulu-part-sc.md
 SC_AUTHOR := .lulu-sc-author.md
-SC_CHAPTERS_PRE15 := ../sc++/ch00.md ../sc++/ch01.md ../sc++/ch02.md ../sc++/ch03.md \
+SC_CHAPTERS_PRE14 := ../sc++/ch00.md ../sc++/ch01.md ../sc++/ch02.md ../sc++/ch03.md \
                      ../sc++/ch04.md ../sc++/ch05.md ../sc++/ch06.md ../sc++/ch07.md \
                      ../sc++/ch08.md ../sc++/ch09.md ../sc++/ch10.md ../sc++/ch11.md \
-                     ../sc++/ch12.md ../sc++/ch13.md ../sc++/ch14.md
-SC_CH15 := .lulu-ch15.md
+                     ../sc++/ch12.md ../sc++/ch13.md
+SC_CH14 := .lulu-ch14.md
 
 C4_PART := lulu-part-c4.md
 C4_AUTHOR := .lulu-c4-author.md
@@ -31,7 +31,7 @@ GS_LULU := gs -dNOPAUSE -dBATCH -sDEVICE=pdfwrite \
            -dDownsampleMonoImages=true -dMonoImageResolution=600
 
 SRCS := $(FRONTMATTER) \
-        $(SC_PART) $(SC_AUTHOR) $(SC_CHAPTERS_PRE15) $(SC_CH15) \
+        $(SC_PART) $(SC_AUTHOR) $(SC_CHAPTERS_PRE14) $(SC_CH14) \
         $(C4_PART) $(C4_AUTHOR) $(C4_CHAPTERS) $(C4_BIBL)
 
 # Lulu executive trim and format shared by every interior build.
@@ -60,7 +60,7 @@ PANDOC_OPTS := $(FILTER) \
 # sc++-only interior: same trim, sc++ bibliography, index.md supplies \printindex.
 SC_LULU_BIBL := .lulu-sc-bib.md
 SC_LULU_SRCS := ../sc++/frontmatter.yaml ../sc++/author-intro.md \
-                $(SC_CHAPTERS_PRE15) ../sc++/ch15.md \
+                $(SC_CHAPTERS_PRE14) ../sc++/ch14.md \
                 $(SC_LULU_BIBL) index.md
 SC_LULU_OPTS := $(FILTER) \
                 --pdf-engine=latexmk --pdf-engine-opt=-lualatex \
@@ -89,7 +89,7 @@ all: lulu-sc++c.pdf lulu-cover.pdf
 
 # --- Interior ---
 
-.lulu-ch15.md: ../sc++/ch15.md
+.lulu-ch14.md: ../sc++/ch14.md
 	sed '/\\printindex/d' $< > $@
 
 .lulu-sc-author.md: ../sc++/author-intro.md
@@ -191,7 +191,7 @@ bowker-front-c4c++.jpg: lulu-cover-c4c++.pdf
 # --- Clean ---
 
 clean:
-	rm -f lulu-sc++c.pdf .lulu-sc++c-raw.pdf .lulu-ch15.md .lulu-sc-author.md .lulu-c4-author.md *.idx *.ilg *.ind
+	rm -f lulu-sc++c.pdf .lulu-sc++c-raw.pdf .lulu-ch14.md .lulu-sc-author.md .lulu-c4-author.md *.idx *.ilg *.ind
 	rm -f sc++-lulu.pdf .lulu-sc-bib.md
 	rm -f c4c++-lulu.pdf .lulu-c4-bib.md
 	rm -f lulu-cover-sc++.pdf lulu-cover-sc++-raw.pdf

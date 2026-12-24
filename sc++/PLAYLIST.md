@@ -90,13 +90,13 @@ Songs, movies, and cultural references appearing in the text, organized by chapt
 - Basket Case --- Green Day
 - Virtual Insanity --- Jamiroquai
 - Wonderwall --- Oasis (Playlist `private` exercise; repeat of ch02 entry)
-- Torn --- Natalie Imbruglia (constructor examples; repeat of ch14 entry)
-- Kiss from a Rose --- Seal (constructor examples; repeat of ch14 entry)
+- Torn --- Natalie Imbruglia (constructor examples)
+- Kiss from a Rose --- Seal (constructor examples)
 
 ## Chapter 12: Exceptions
 - The Freshmen --- The Verve Pipe
 - Save Tonight --- Eagle-Eye Cherry
-- Torn / Vogue / Iris (stack-unwinding exercise; repeats of ch14/ch03 entries)
+- Torn / Vogue / Iris (stack-unwinding exercise; Torn and Iris repeat the ch11 and ch03 entries)
 - Lollapalooza (ticket order in the stream exceptions examples)
 - Ozzfest (ticket order in the stream exceptions exercise)
 - Michael Jordan, number 23 (sample input in the stream exceptions exercise)
@@ -106,27 +106,14 @@ Songs, movies, and cultural references appearing in the text, organized by chapt
 - Nothing Compares 2 U --- Sinead O'Connor ("Nada se compara contigo" Spanish lyric in the move examples)
 - Don't Speak --- No Doubt
 - Popular --- Nada Surf
-- Glycerine --- Bush (unique_ptr move example)
-- Ready to Go --- Republica (shared_ptr move example)
-- Killing Me Softly --- Fugees (shared_ptr exercise)
-- Today --- The Smashing Pumpkins (weak_ptr cycle example)
-- Black --- Pearl Jam (weak_ptr cycle example)
-- Karma Police --- Radiohead (weak_ptr lock example)
-- Doll Parts --- Hole (weak_ptr exercise)
-- Wannabe --- Spice Girls (unique_ptr answer-key example; repeat of ch08 entry)
+- Glycerine --- Bush (destruction-order exercise)
+- Today --- The Smashing Pumpkins (destruction-order exercise)
+- Black --- Pearl Jam (destruction-order exercise)
+- I Don't Want to Miss a Thing --- Aerosmith (copy and move allocation exercise)
+- Doll Parts --- Hole (returned heap pointer exercise)
+- Wannabe --- Spice Girls (`new` and `delete` answer-key example; repeat of ch08 entry)
 
-## Chapter 14: Special Members and Friends
-- Torn --- Natalie Imbruglia
-- Kiss from a Rose --- Seal
-- I'll Be There for You --- The Rembrandts
-- Vogue --- Madonna
-- Only Happy When It Rains --- Garbage (move constructor exercise)
-- Standing Outside a Broken Phone Booth --- Primitive Radio Gods (move constructor exercise)
-- "Yo te quiero" (Spanish phrase in `Lyric` move-constructor example)
-- Tell Me Why --- Backstreet Boys (`Lyric` move-constructor example)
-- DJ Jazzy Jeff (friend-class example)
-
-## Chapter 15: Odds and Ends
+## Chapter 14: Odds and Ends
 - La Copa de la Vida --- Ricky Martin
 - Believe --- Cher
 - "Cinco tracks al azar" (Spanish phrase used in random numbers example)

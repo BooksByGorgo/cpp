@@ -189,7 +189,7 @@ All other rows give the reason the statement stands uncited.
 | ch11 | 423 | best practice | You should mark every member function that does not change the object as `const`. | added [Core Guidelines Con.2](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rconst-fct) |
 | ch11 | 573 | opinion | Overloading keeps your interface clean: one verb for one concept, regardless of how many ways you can call it. | author's opinion |
 | ch11 | 592 | historical | Before C++11, raw **pointers** were used constantly in C++. | well-known history; no single source |
-| ch11 | 594 | popularity | Modern C++ has largely moved away from raw pointers in favor of references and smart pointers (Chapter 13), which is why we have made it this far without discussing them. | folklore; no canonical source |
+| ch11 | 594 | popularity | Modern C++ has largely moved away from raw pointers in favor of references and smart pointers (covered in *Gorgo Continuing C++*), which is why we have made it this far without discussing them. | folklore; no canonical source |
 | ch11 | 836 | popularity | **Tip:** Most compilers support `#pragma once` as a simpler alternative to include guards. | folklore; no canonical source |
 | ch11 | 931 | best practice | This is the preferred style for class-wide constants. | author's guidance; rationale in the text |
 | ch11 | 966 | best practice | Prefer `static constexpr` when the value is known at compile time. | author's guidance; rationale in the text |
@@ -224,50 +224,33 @@ All other rows give the reason the statement stands uncited.
 | ch13 | 286 | popularity | **Tip:** Modern C++ reduces the need for raw pointers significantly. | folklore; no canonical source |
 | ch13 | 348 | popularity | Manual memory management with `new` and `delete` is notoriously error-prone. | folklore; no canonical source |
 | ch13 | 349 | popularity | Two of the most common bugs are **memory leaks** and **dangling pointers**. | folklore; no canonical source |
-| ch13 | 379 | best practice | **Trap:** After `delete`, set the pointer to `nullptr` if you plan to keep the pointer variable around. | author's guidance; rationale in the text |
-| ch13 | 383 | popularity | These problems are why modern C++ strongly discourages using raw `new` and `delete`. | added [Core Guidelines R.11](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rr-newdelete) |
-| ch13 | 436 | best practice | Always prefer `make_unique` over `new`. | added [Core Guidelines R.23](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rr-make_unique) |
-| ch13 | 472 | best practice | **Tip:** `std::unique_ptr` should be your default choice for heap allocation. | added [Core Guidelines R.21](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rr-unique) |
-| ch13 | 473 | empirical | It has essentially zero overhead compared to a raw pointer --- the compiler generates nearly identical code, but with automatic cleanup. | verifiable by inspecting codegen |
-| ch13 | 531 | best practice | `std::make_shared` is the preferred way to create a `shared_ptr`, just as `make_unique` is for `unique_ptr`. | added [Core Guidelines R.22](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rr-make_shared) |
-| ch13 | 534 | best practice | **Tip:** Use `shared_ptr` only when you truly need shared ownership. | backed by R.21, cited at ch13:442 |
-| ch13 | 615 | opinion | That check-then-use pattern is the only safe way to access whatever a `weak_ptr` points at. | author's opinion |
-| ch13 | 644 | best practice | **Trap:** Never `delete` a pointer obtained from `.get()`. | author's guidance; rationale in the text |
-| ch13 | 713 | empirical | A `std::string` typically contains a pointer to a heap-allocated character buffer, a length, and a capacity --- all stored on the stack: | implementation detail; hedged with "typically" (SSO varies) |
-| ch13 | 862 | best practice | **Tip:** Prefer `std::move` when passing a `shared_ptr` that the caller no longer needs. | author's guidance; rationale in the text |
-| ch13 | 869 | empirical | In practice, the compiler applies **copy elision** (also called **return value optimization**, or RVO) to avoid copies entirely. | verifiable: C++17 guarantees elision for prvalues |
-| ch13 | 884 | best practice | **Tip:** Do not write `return std::move(local);` from a function. | added [Core Guidelines F.48](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rf-return-move-local) |
-| ch14 | 29 | best practice | If your class manages a resource (like raw heap memory), and you write any one of these five, you almost certainly need to write *all* five. | added [Core Guidelines C.21](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rc-five) |
-| ch14 | 31 | historical | (Before C++11 added move semantics there were only three special members to worry about --- destructor, copy constructor, copy assignment --- and the same advice was called the **Rule of Three**.) | added Cline & Lomow, C++ FAQs (1995); see also [cppreference: rule of three/five/zero](https://en.cppreference.com/w/cpp/language/rule_of_three) |
-| ch14 | 118 | popularity | The standard fix is the **copy-and-swap idiom**: build a temporary copy first, then swap it with `*this`. | folklore; no canonical source |
-| ch14 | 183 | historical | Before C++11, the workaround for the second problem was to declare the unwanted function `private` and never define it. | well-known history; no single source |
-| ch14 | 269 | opinion | This is much better than making a function private and leaving it undefined, which was the pre-C++11 workaround and produced cryptic linker errors instead. | author's opinion |
-| ch14 | 279 | popularity | This is closely related to **RAII** (Resource Acquisition Is Initialization), a fundamental C++ pattern where you acquire resources in the constructor and release them in the destructor. | folklore; no canonical source |
-| ch14 | 306 | best practice | **Tip:** Follow the Rule of Zero whenever you can. | added [Core Guidelines C.20](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rc-zero); the coining source [Fernandes, Rule of Zero](https://isocpp.org/blog/2012/11/rule-of-zero) is cited at the definition (ch14:271) |
-| ch14 | 473 | best practice | **Tip:** Use `friend` sparingly. | author's guidance; rationale in the text |
-| ch14 | 476 | best practice | Prefer member functions or public interfaces when possible, and reserve `friend` for cases like `operator<<` where there is no alternative. | author's guidance; rationale in the text |
-| ch15 | 73 | best practice | **Tip:** Prefer `return` from `main()` when possible. | author's guidance; rationale in the text |
-| ch15 | 151 | popularity | **Tip:** In practice, you rarely need to write `extern "C"` declarations yourself. | folklore; no canonical source |
-| ch15 | 262 | popularity | `static_cast` is the most common cast. | folklore; no canonical source |
-| ch15 | 342 | opinion | This is rarely needed and usually a sign that something in the design should be reconsidered. | author's opinion |
-| ch15 | 360 | popularity | The main legitimate use is interfacing with old C APIs that take non-const pointers but promise not to modify the data. | folklore; no canonical source |
-| ch15 | 378 | opinion | This is the most dangerous cast and should be used rarely. | author's opinion |
-| ch15 | 424 | best practice | The C++ named casts are preferred because: | backed by ES.49, cited at ch15:433 |
-| ch15 | 434 | best practice | Never use C-style casts in new C++ code. | added [Core Guidelines ES.49](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#res-casts-named) |
-| ch15 | 448 | popularity | The most common use of `<chrono>` is measuring how long a piece of code takes to run. | folklore; no canonical source |
-| ch15 | 449 | best practice | For this, `std::chrono::steady_clock` is the right clock because it never jumps forward or backward. | author's guidance; rationale in the text |
-| ch15 | 583 | popularity | The trig functions take **radians**, not degrees --- this is a constant source of beginner bugs. | folklore; no canonical source |
-| ch15 | 636 | best practice | **Tip:** Use `std::numbers::pi` instead of `3.14159...` typed by hand --- the constant is precise to the full width of the type, and a future reader does not have to count the digits to confirm you didn't typo one. | author's guidance; rationale in the text |
-| ch15 | 650 | opinion | It is worth pausing and treating UB as a topic in its own right, because it is the single biggest difference between C++ and most other languages. | author's opinion |
-| ch15 | 670 | historical | The short answer is performance: when the compiler can assume that programs do not exhibit UB, it gets to skip a lot of runtime checks --- bounds, signedness, alignment --- that would otherwise slow every program down. | added [Lattner, What Every C Programmer Should Know About UB](https://blog.llvm.org/2011/05/what-every-c-programmer-should-know.html) |
-| ch15 | 692 | popularity | The two debuggers you will run into most often are **gdb** (GNU Debugger; commonly installed alongside GCC) and **lldb** (the LLVM debugger; Clang's counterpart). | folklore; no canonical source |
-| ch15 | 722 | empirical | **Reproduce, then break.** Set a breakpoint *just before* the line you suspect, run the program, then use `next`/`step` and `print` to walk the failure live. This is faster than scattering print statements and recompiling. | author's experience |
-| ch15 | 726 | empirical | **Tip:** Most IDEs (VS Code, CLion, Qt Creator) drive gdb or lldb under a graphical interface; Visual Studio ships its own debugger with the same mental model. | verifiable against IDE documentation |
-| ch15 | 728 | opinion | Learn the command-line basics first; the GUI is just a thin layer on top. | author's opinion |
-| ch15 | 771 | empirical | `rand()` produces low-quality random numbers on many systems. | added [Lavavej, rand() Considered Harmful](https://learn.microsoft.com/en-us/events/goingnative-2013/rand-considered-harmful) |
-| ch15 | 776 | best practice | **Trap:** Avoid `rand()` and `srand()` in new C++ code. | backed by the rand() citation at ch15:766 |
-| ch15 | 835 | empirical | **`std::random_device rd`** normally provides a seed from your operating system's entropy source (see the Wut below for the caveat). | hedged by the text at ch15:841-843 |
-| ch15 | 836 | empirical | **`std::mt19937 gen(rd())`** creates a Mersenne Twister engine seeded with that random value. This engine produces high-quality pseudo-random numbers. | verifiable against the toolchain/standard |
-| ch15 | 841 | best practice | **Tip:** Create the engine once and reuse it. | author's guidance; rationale in the text |
-| ch15 | 848 | empirical | In practice, on Linux, macOS, and Windows, it reads from the OS entropy pool and is fine for seeding. | verifiable against implementation documentation |
-| ch15 | 887 | popularity | The `<random>` header provides many other distributions (Bernoulli, Poisson, etc.), but uniform and normal cover most practical needs. | folklore; no canonical source |
+| ch13 | 390 | best practice | **Trap:** After `delete`, set the pointer to `nullptr` if you plan to keep the pointer variable around. | author's guidance; rationale in the text |
+| ch13 | 395 | popularity | These problems are why modern C++ strongly discourages using raw `new` and `delete`. | added [Core Guidelines R.11](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rr-newdelete) |
+| ch13 | 469 | empirical | A `std::string` typically contains a pointer to a heap-allocated character buffer, a length, and a capacity --- all stored on the stack: | implementation detail; hedged with "typically" (SSO varies) |
+| ch13 | 571 | empirical | In practice, the compiler applies **copy elision** (also called **return value optimization**, or RVO) to avoid copies entirely. | verifiable: C++17 guarantees elision for prvalues |
+| ch13 | 586 | best practice | **Tip:** Do not write `return std::move(local);` from a function. | added [Core Guidelines F.48](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rf-return-move-local) |
+| ch14 | 73 | best practice | **Tip:** Prefer `return` from `main()` when possible. | author's guidance; rationale in the text |
+| ch14 | 151 | popularity | **Tip:** In practice, you rarely need to write `extern "C"` declarations yourself. | folklore; no canonical source |
+| ch14 | 262 | popularity | `static_cast` is the most common cast. | folklore; no canonical source |
+| ch14 | 342 | opinion | This is rarely needed and usually a sign that something in the design should be reconsidered. | author's opinion |
+| ch14 | 360 | popularity | The main legitimate use is interfacing with old C APIs that take non-const pointers but promise not to modify the data. | folklore; no canonical source |
+| ch14 | 378 | opinion | This is the most dangerous cast and should be used rarely. | author's opinion |
+| ch14 | 424 | best practice | The C++ named casts are preferred because: | backed by ES.49, cited at ch14:434 |
+| ch14 | 434 | best practice | Never use C-style casts in new C++ code. | added [Core Guidelines ES.49](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#res-casts-named) |
+| ch14 | 448 | popularity | The most common use of `<chrono>` is measuring how long a piece of code takes to run. | folklore; no canonical source |
+| ch14 | 449 | best practice | For this, `std::chrono::steady_clock` is the right clock because it never jumps forward or backward. | author's guidance; rationale in the text |
+| ch14 | 583 | popularity | The trig functions take **radians**, not degrees --- this is a constant source of beginner bugs. | folklore; no canonical source |
+| ch14 | 636 | best practice | **Tip:** Use `std::numbers::pi` instead of `3.14159...` typed by hand --- the constant is precise to the full width of the type, and a future reader does not have to count the digits to confirm you didn't typo one. | author's guidance; rationale in the text |
+| ch14 | 650 | opinion | It is worth pausing and treating UB as a topic in its own right, because it is the single biggest difference between C++ and most other languages. | author's opinion |
+| ch14 | 670 | historical | The short answer is performance: when the compiler can assume that programs do not exhibit UB, it gets to skip a lot of runtime checks --- bounds, signedness, alignment --- that would otherwise slow every program down. | added [Lattner, What Every C Programmer Should Know About UB](https://blog.llvm.org/2011/05/what-every-c-programmer-should-know.html) |
+| ch14 | 692 | popularity | The two debuggers you will run into most often are **gdb** (GNU Debugger; commonly installed alongside GCC) and **lldb** (the LLVM debugger; Clang's counterpart). | folklore; no canonical source |
+| ch14 | 722 | empirical | **Reproduce, then break.** Set a breakpoint *just before* the line you suspect, run the program, then use `next`/`step` and `print` to walk the failure live. This is faster than scattering print statements and recompiling. | author's experience |
+| ch14 | 726 | empirical | **Tip:** Most IDEs (VS Code, CLion, Qt Creator) drive gdb or lldb under a graphical interface; Visual Studio ships its own debugger with the same mental model. | verifiable against IDE documentation |
+| ch14 | 728 | opinion | Learn the command-line basics first; the GUI is just a thin layer on top. | author's opinion |
+| ch14 | 771 | empirical | `rand()` produces low-quality random numbers on many systems. | added [Lavavej, rand() Considered Harmful](https://learn.microsoft.com/en-us/events/goingnative-2013/rand-considered-harmful) |
+| ch14 | 776 | best practice | **Trap:** Avoid `rand()` and `srand()` in new C++ code. | backed by the rand() citation at ch14:771 |
+| ch14 | 835 | empirical | **`std::random_device rd`** normally provides a seed from your operating system's entropy source (see the Wut below for the caveat). | hedged by the text at ch14:846-848 |
+| ch14 | 836 | empirical | **`std::mt19937 gen(rd())`** creates a Mersenne Twister engine seeded with that random value. This engine produces high-quality pseudo-random numbers. | verifiable against the toolchain/standard |
+| ch14 | 841 | best practice | **Tip:** Create the engine once and reuse it. | author's guidance; rationale in the text |
+| ch14 | 848 | empirical | In practice, on Linux, macOS, and Windows, it reads from the OS entropy pool and is fine for seeding. | verifiable against implementation documentation |
+| ch14 | 887 | popularity | The `<random>` header provides many other distributions (Bernoulli, Poisson, etc.), but uniform and normal cover most practical needs. | folklore; no canonical source |
