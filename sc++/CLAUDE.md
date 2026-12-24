@@ -203,7 +203,9 @@ DO NOT MODIFY THE AUTHOR INTRO section before chapter 0. it is written in lowerc
     - stack vs heap; pointer basics (&, *, ->, nullptr)
     - new/delete, new[]/delete[]
     - memory leaks, dangling pointers, double delete
-    - RAII in brief; smart pointers are left to cc++
+    - a class that owns memory: new in the constructor, delete in the destructor (RAII)
+    - the shallow copy problem with the compiler-generated copy operations; fix with a std::vector member (writing the special members is left to cc++)
+    - smart pointers are left to cc++
     - move
 14. Odds and Ends
     - explain exit() and when it might be more useful than return

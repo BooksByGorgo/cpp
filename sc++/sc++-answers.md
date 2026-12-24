@@ -5162,6 +5162,81 @@ The pointer variable `title` is destroyed when the function returns, but the str
 Adding `delete b;` would be a double delete.
 There is only one string, and `delete a;` has already freed it, so freeing it again through `b` is undefined behavior.
 
+**19. Where is the bug?**
+
+```cpp
+#include <iostream>
+
+class Volume {
+private:
+    int *level;
+
+public:
+    explicit Volume(int l) : level(new int(l)) {}
+    ~Volume() { delete level; }
+
+    int get() const { return *level; }
+};
+
+void show(Volume v) {
+    std::cout << "volume: " << v.get() << "\n";
+}
+
+int main() {
+    Volume knob(11);
+    show(knob);
+    std::cout << "volume: " << knob.get() << "\n";
+    return 0;
+}
+```
+
+**The constructor and the destructor are a matching pair, and the program compiles without warnings.**
+**What goes wrong when it runs?**
+**What is the smallest change to `show` that avoids the problem, and why is the class still not safe to use?**
+
+`show` takes its parameter by value, so the call `show(knob)` copies `knob` with the compiler-generated copy constructor.
+That copy is shallow: the pointer in `v` and the pointer in `knob` hold the same address.
+When `show` returns, `v` is destroyed and its destructor deletes the `int`.
+
+Back in `main`, the pointer in `knob` is dangling.
+`knob.get()` reads memory that has been freed, and when `knob` is destroyed its destructor deletes the same `int` a second time.
+Both are undefined behavior.
+A typical run prints `volume: 11`, then a meaningless number, and is then stopped by the C library when it detects the double delete.
+
+The smallest change is to pass the object by `const` reference, so no copy is made:
+
+```cpp
+void show(const Volume &v) {
+    std::cout << "volume: " << v.get() << "\n";
+}
+```
+
+The class is still not safe, because nothing prevents the next copy.
+`Volume backup = knob;`, or an assignment between two `Volume` objects, brings the bug back.
+The real fix belongs in the class.
+Here the pointer is not needed at all: store the level in a plain `int` member, and the class needs no destructor and copies correctly.
+A class that does have to own heap memory must define its own copy operations, which *Gorgo Continuing C++* covers in its Special Members and Friends chapter.
+
+**20. Calculation: This program uses the first `Scores` class from this chapter, the one with `new[]` in its constructor and `delete[]` in its destructor.**
+
+```cpp
+int main() {
+    Scores a(4);
+    Scores b(8);
+    Scores c = a;
+    b = a;
+    return 0;
+}
+```
+
+**How many arrays does the program allocate?**
+**If all three destructors ran, how many times would `delete[]` run, and on how many different arrays?**
+**Which array is never freed?**
+
+- The program allocates **2** arrays: one of 4 `int`s for `a` and one of 8 for `b`. `Scores c = a;` and `b = a;` use the compiler-generated copy operations, which copy the pointer and allocate nothing.
+- After `b = a;`, all three objects point to the 4-element array. The three destructors would run `delete[]` **3** times, all on that **1** array --- one valid `delete[]` followed by two double deletes.
+- The 8-element array that `b` allocated is never freed. The assignment overwrote the only pointer to it, so it is leaked.
+
 # Chapter 14: Odds and Ends
 
 **1. What does the following program print if the file `data.txt` does not exist?**
