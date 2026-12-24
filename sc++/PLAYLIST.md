@@ -53,6 +53,8 @@ Songs, movies, and cultural references appearing in the text, organized by chapt
 ## Chapter 7: Numbers
 - 1984 --- George Orwell ("the year George Orwell warned us about" in the bases example)
 - Power Macintosh and Nintendo 64 (90s big-endian machines in the byte order section)
+- 3.5-inch floppy disk holding 1.44 MB (the two numbers that open the floating point section)
+- A quarter for the arcade, Windows 3.1, and a 28.8 modem (numbers to test in the perfect multiple of SiN exercise)
 
 ## Chapter 8: Containers
 - Wannabe --- Spice Girls

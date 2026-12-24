@@ -2233,6 +2233,144 @@ The value `1` is `0x00000001`, so its least significant byte is `01` and its oth
 If the first byte in memory is `01`, the little end is stored first and the machine is little endian; if it is `00`, the big end is stored first and the machine is big endian.
 On a typical laptop this prints `little endian: the little end came first` followed by `std::endian agrees: true`.
 
+**24. Calculation: What decimal number is the binary number `110.011`? Then go the other way: write the decimal number 9.25 in binary, and again in the form `1.xxx * 2^e`. If 9.25 is stored in a `float`, what are the sign bit, the eight bits of the exponent field, and the first five bits of the mantissa field?**
+
+The places to the left of the point are worth 4, 2, and 1, and the places to the right are worth a half, a quarter, and an eighth:
+
+```
+110.011  =  4 + 2 + 0 + 0 + 0.25 + 0.125  =  6.375
+```
+
+Going the other way, 9 is `1001` and 0.25 is one quarter, the second place after the point:
+
+```
+9.25  =  1001.01  =  1.00101 * 2^3
+```
+
+The point moved three places to the left, so the exponent is 3.
+
+- The sign bit is `0`, because 9.25 is positive.
+- The exponent field holds 3 + 127 = 130, which is `10000010`.
+- The mantissa field starts with `00101`, the bits after the point, and the other 18 bits are zeros.
+  The leading `1` is not stored.
+
+**25. Calculation: Use the perfect multiple of SiN rule to decide which of these numbers a `double` can store exactly. Give X, N, and 5^N^ for each one. Three of them are straight out of the 90s: a quarter (`0.25` dollars) for the arcade, Windows `3.1`, and a `28.8` modem.**
+
+```
+0.25   3.1   28.8   0.625   0.35   0.025   12.50   19.95
+```
+
+| Number | X | N | 5^N^ | Is X a multiple of 5^N^? | Stored exactly? |
+|:---|:---:|:---:|:---:|:---|:---:|
+| `0.25` | 25 | 2 | 25 | yes, 1 * 25 | yes |
+| `3.1` | 1 | 1 | 5 | no | no |
+| `28.8` | 8 | 1 | 5 | no | no |
+| `0.625` | 625 | 3 | 125 | yes, 5 * 125 | yes |
+| `0.35` | 35 | 2 | 25 | no | no |
+| `0.025` | 25 | 3 | 125 | no | no |
+| `12.50` | 5 | 1 | 5 | yes, 1 * 5 | yes |
+| `19.95` | 95 | 2 | 25 | no | no |
+
+Only `0.25`, `0.625`, and `12.50` can be stored exactly.
+The quick check throws out `3.1` and `28.8` right away, because their last digits are not 5.
+The other three failures all end in 5, which is why the full rule is needed.
+Watch the zeros: the trailing zero in `12.50` is dropped, so N is 1, but the zero at the front of `0.025` counts, so N is 3 and 25 is not a multiple of 125.
+
+**26. What does this print?**
+
+```cpp
+double a = 0.5 + 0.25;
+double b = 0.1 + 0.2;
+double z = 0.0 * -1;
+std::println("{}", a == 0.75);
+std::println("{}", b == 0.3);
+std::println("{} {}", z, z == 0.0);
+```
+
+```
+true
+false
+-0 true
+```
+
+A half, a quarter, and three quarters can all be stored exactly, so `0.5 + 0.25` is exactly `0.75`.
+None of 0.1, 0.2, and 0.3 can be stored exactly, and the sum of the two stored values is slightly larger than the stored 0.3, so the second comparison is `false`.
+Zero times a negative number is negative zero, which prints as `-0` but still compares equal to `0.0`.
+
+**27. Where is the bug? This loop is supposed to fade a song out by lowering the volume from 1.0 to 0.1 in ten steps, but it never stops. Why? Rewrite it so that it runs exactly ten times.**
+
+```cpp
+for (double volume = 1.0; volume != 0.0; volume -= 0.1) {
+    std::println("volume: {}", volume);
+}
+```
+
+The number 0.1 cannot be stored exactly, so each `-=` takes away a slightly wrong amount and the errors pile up.
+After ten subtractions `volume` is not 0.0 but a tiny leftover, about 0.00000000000000014, so `volume != 0.0` is still true.
+The loop steps right over zero and keeps going into negative numbers forever.
+
+Count the steps with an integer, and calculate the volume from the counter:
+
+```cpp
+for (int step = 10; step > 0; --step) {
+    double volume = step / 10.0;
+    std::println("volume: {}", volume);
+}
+```
+
+This runs exactly ten times and prints 1, 0.9, 0.8, and so on down to 0.1.
+
+**28. Think about it: An `int` and a `float` are both 32 bits, yet the largest `int` is about 2.1 billion while the largest `float` is about `3.4e38`. Both have exactly the same number of bit patterns to work with, so what did `float` give up to reach that far? (Hint: can a `float` hold 16,777,217?)**
+
+It gave up precision.
+Thirty-two bits make 2^32^ different patterns no matter what they mean, so a `float` cannot name more values than an `int` can --- it can only spread them out differently.
+An `int` spaces its values evenly, one apart, from about -2.1 billion to about 2.1 billion.
+A `float` packs its values tightly near zero and spreads them farther and farther apart as the numbers get bigger.
+
+With 24 bits of precision, a `float` can hold every whole number up to 2^24^, which is 16,777,216.
+The next one, 16,777,217, needs 25 bits, so it is rounded to a neighbor.
+Above that point the values a `float` can hold are 2 apart, then 4 apart, and the gaps keep doubling all the way up to `3.4e38`.
+An `int` can hold 16,777,217 exactly, but it cannot hold 0.5 or anything past about 2.1 billion.
+
+**29. Write a program that takes apart a `double` the way the Try It takes apart a `float`. Use `std::bit_cast<std::uint64_t>` to get the 64 bits, and work out the shifts and masks from the field sizes in the table: 1 sign bit, 11 exponent bits, and 52 mantissa bits. Print the three fields for `5.75`, `-5.75`, and `1.2`.**
+
+```cpp
+#include <bit>
+#include <cstdint>
+#include <print>
+
+void take_apart(double value) {
+    std::uint64_t bits = std::bit_cast<std::uint64_t>(value);
+
+    std::uint64_t sign     = bits >> 63;
+    std::uint64_t exponent = (bits >> 52) & 0x7FF;
+    std::uint64_t mantissa = bits & 0xF'FFFF'FFFF'FFFF;
+
+    std::println("{:>5}: {} {:011b} {:052b}",
+                 value, sign, exponent, mantissa);
+}
+
+int main() {
+    take_apart(5.75);
+    take_apart(-5.75);
+    take_apart(1.2);
+}
+```
+
+```
+ 5.75: 0 10000000001 0111000000000000000000000000000000000000000000000000
+-5.75: 1 10000000001 0111000000000000000000000000000000000000000000000000
+  1.2: 0 01111111111 0011001100110011001100110011001100110011001100110011
+```
+
+The sign is the top bit of 64, so it takes a shift of 63.
+The exponent sits above the 52 mantissa bits, so it takes a shift of 52, and the mask `0x7FF` is 11 one bits.
+The mantissa mask is 52 one bits, which is 13 hex digits of `F`.
+
+The number 5.75 is `1.0111 * 2^2`, and a `double` adds 1023 to the exponent, so the exponent field holds 1025, which is `10000000001`.
+The mantissa bits are the same `0111` as in the `float`, with more zeros after them.
+In 1.2 the pattern `0011` repeats thirteen times before the mantissa runs out of room.
+
 # Chapter 8: Containers
 
 **1. Think about it: Why does `std::array` require the size as part of its type (e.g., `std::array<int, 5>`) while `std::vector` does not? What trade-off does this create?**

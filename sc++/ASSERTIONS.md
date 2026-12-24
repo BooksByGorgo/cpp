@@ -134,6 +134,14 @@ All other rows give the reason the statement stands uncited.
 | ch07 | 1220 | empirical | Internet protocols send the most significant byte first, which is why big endian is also called **network byte order**. | added [Stevens, Fenner, and Rudoff, Unix Network Programming, Volume 1, Section 3.4](https://www.informit.com/store/unix-network-programming-volume-1-the-sockets-networking-9780131411555) |
 | ch07 | 1221 | empirical | File formats have to pick a side too: a PNG image stores its numbers big endian, while a WAV sound file stores them little endian. | verifiable against the PNG and WAV (RIFF) format specifications |
 | ch07 | 1236 | best practice | **Trap:** Never assume that the machine reading your bytes has the same byte order as the machine that wrote them. | author's guidance; rationale in the text |
+| ch07 | 1441 | empirical | This layout comes from a standard called IEEE 754, and nearly every computer you will ever use follows it. | added [IEEE 754-2019, IEEE Standard for Floating-Point Arithmetic](https://standards.ieee.org/ieee/754/6210/) |
+| ch07 | 1458 | opinion | A `float` already reaches about `3.4e38` --- 34 followed by 37 zeros --- so one more bit would not buy anything you would notice. | author's reasoning; the range is verifiable with `std::numeric_limits<float>::max()` |
+| ch07 | 1535 | best practice | **Trap:** Do not use `==` or `!=` to compare the results of floating-point calculations. | author's guidance; rationale in the text |
+| ch07 | 1542 | empirical | If it is not a `5`, the number cannot be stored exactly. | verifiable arithmetic; follows from the rule at ch07:1555 |
+| ch07 | 1555 | empirical | 3. The number can be stored exactly only if X is a multiple of 5^N^. | verifiable arithmetic; derivation in the text after the table |
+| ch07 | 1609 | empirical | Change `double` to `float` and the loop runs ten times, because the `float` errors happen to round the other way. | verifiable: run the loop with each type under IEEE 754 arithmetic |
+| ch07 | 1610 | opinion | A loop whose count depends on which way the rounding happened to go is a bug waiting for a bad day. | author's opinion |
+| ch07 | 1637 | best practice | **Trap:** Do not use a floating-point variable as a loop counter. | added [SEI CERT C Coding Standard, rule FLP30-C](https://cmu-sei.github.io/secure-coding-standards/sei-cert-c-coding-standard/rules/floating-point-flp/flp30-c) |
 | ch08 | 7 | opinion | But C-style arrays have serious problems: they do not know their own size, they silently decay to pointers when passed to functions (losing size information), they cannot be returned from functions, and they cannot grow or shrink at runtime. | author's opinion |
 | ch08 | 70 | best practice | **Tip:** Use `.at()` while developing and debugging. | author's guidance; rationale in the text |
 | ch08 | 118 | popularity | `std::vector` is the workhorse container of C++. | folklore; no canonical source |
