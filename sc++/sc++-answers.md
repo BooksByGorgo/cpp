@@ -225,6 +225,100 @@ d
 
 `\\` is a single backslash, `\t` is a tab, and `\n` is a newline, so the string is seven characters: `a`, `\`, `b`, tab, `c`, newline, `d`, and then `std::endl` adds another newline.
 
+**13. What does this print?**
+
+```cpp
+#include <iostream>
+
+int main() {
+    std::cout << "You've got mail!" << std::endl;
+    return 0;
+    std::cout << "Goodbye!" << std::endl;
+}
+```
+
+```
+You've got mail!
+```
+
+`return 0;` ends `main`, and the program ends with it, so the statement after it never runs and `Goodbye!` is never printed.
+A statement that can never run is still legal C++, so the compiler builds the program.
+
+**14. Calculation: What is the exit code of a program whose `main` is each of the following? The third program is run on Linux or macOS.**
+
+```cpp
+int main() {
+}
+```
+
+```cpp
+int main() {
+    return 3 + 4;
+}
+```
+
+```cpp
+int main() {
+    return 256;
+}
+```
+
+**Check your answers by running each program and displaying its exit code.**
+
+The exit codes are `0`, `7`, and `0`.
+
+The first `main` has no `return` statement, so reaching its closing `}` has the same effect as `return 0;`.
+The second returns the value of `3 + 4`, which is `7`.
+The third returns `256`, but on Linux and macOS the shell receives only a value from 0 to 255, and `256` arrives as `0`.
+A program that returned `256` to report a failure would report success.
+
+To display the exit code after each run, use `echo $?` on Linux and macOS, `echo %ERRORLEVEL%` in the Windows Command Prompt, or `echo $LASTEXITCODE` in PowerShell.
+
+**15. Where is the bug? This version of the `greet` program is supposed to print a USAGE message and stop when it is run without an argument:**
+
+```cpp
+#include <iostream>
+
+int main(int argc, char *argv[]) {
+    if (argc < 2) {
+        std::cout << "USAGE: " << argv[0] << " <name>"
+                  << std::endl;
+    }
+
+    std::cout << "Hello, " << argv[1] << "!" << std::endl;
+    return 0;
+}
+```
+
+**What does it do when it is run without an argument, and what exit code does it report?**
+
+The `return 1;` after the USAGE message is missing.
+Printing the message does not stop `main`.
+Only a `return` statement does, so execution continues with the statement that prints the greeting.
+
+That statement uses `argv[1]`, which is a null pointer when no argument was given, so the behavior is undefined.
+Compiled with g++ on Linux, the program printed the USAGE message and then `Hello, ` with nothing after it.
+It then reached `return 0;`, so its exit code was `0`, and a run that failed reported success.
+
+The fix is to return from `main` as soon as the problem has been reported:
+
+```cpp
+if (argc < 2) {
+    std::cout << "USAGE: " << argv[0] << " <name>"
+              << std::endl;
+    return 1;
+}
+```
+
+**16. Think about it: A program can print a message such as `Error: file not found` when something goes wrong. Why is it useful for the program to return a non-zero exit code as well?**
+
+The message is for a person, and the exit code is for other programs.
+A script that runs your program cannot reliably tell from the output whether the run succeeded, because it would have to recognize the wording of every message the program can print.
+Checking whether a number is `0` is simple and does not change when the wording does.
+
+The shell uses exit codes this way.
+In `c++ -o hello hello.cpp && ./hello`, the `&&` runs `./hello` only if the compiler's exit code was `0`, so a program that failed to compile is not run.
+
 # Chapter 2: Variables
 
 **1. On a system where `int` is 4 bytes, what is `sizeof(scores)` for `int scores[10]`?**

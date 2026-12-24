@@ -98,6 +98,7 @@ DO NOT MODIFY THE AUTHOR INTRO section before chapter 0. it is written in lowerc
     - chapter layout
 1. Introduction:
     - Lets look at the classic `Hello World!` program
+    - `return` in `main`: return values, the implicit `return 0`, exit codes and how to display one
     - Explain how to compile and run it
     - Introduce the idea of namespaces
     - Intro to input and output using std::cin and std::cout

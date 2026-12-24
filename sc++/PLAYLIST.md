@@ -7,6 +7,7 @@ Songs, movies, and cultural references appearing in the text, organized by chapt
 - Smells Like Teen Spirit --- Nirvana
 - Nevermind --- Nirvana (album, line-comment example)
 - Macarena --- Los Del Rio (band name in std::cin word-splitting example; "Dale a tu cuerpo alegria" lyric in the number-reading example)
+- AOL's "You've got mail!" and "Goodbye!" (statements-after-return exercise)
 
 ## Chapter 2: Variables
 - Waterfalls --- TLC
