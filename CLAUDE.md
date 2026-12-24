@@ -34,6 +34,12 @@ a collection of programming texts --- focused on C++ for the moment --- suitable
 - do not wrap sentences in the markdown. every sentence gets its own line
 - treat C11 as the baseline version of C: do not attribute features to C11 or earlier ("C99 added X") except in deliberate historical notes; version notes for C17 and later are fine
 
+## prose style
+
+- use accurate wording rather that figurative prose --- meet -> see or cover, shape -> form, spell -> specify or encode.
+- select wording that accurately conveys the idea and is commonly used in that context in technical literature
+- use spec terminology consistently in the text
+
 ## code examples
 
 - opening `{` of a function goes on the same line as the function head (K&R style), including constructors with initializer lists and `requires`-constrained templates
