@@ -84,8 +84,19 @@ DO NOT MODIFY THE AUTHOR INTRO section before chapter 0. it is written in lowerc
     - conventions explained
     - chapter layout
 1. Classes (copied from `../sc++/ch11.md`)
-2. Special members and friends (copied from `../sc++/ch14.md`)
-3. Memory management (copied from `../sc++/ch13.md`)
+2. Special members and friends (moved here from sc++, where it was chapter 14)
+    - special member functions and the Rule of Five
+    - defaulted and deleted functions
+    - the Rule of Zero
+    - friends
+3. Memory management (started as a copy of `../sc++/ch13.md`; the sc++ chapter has since dropped smart pointers, which are covered only here)
+    - scope, lifetime, storage duration
+    - stack vs heap; pointer basics (&, *, ->, nullptr)
+    - new/delete
+    - don't use new/delete use std::unique_ptr
+    - std::shared_ptr, std::weak_ptr and .lock()
+    - accessing the managed object: *, ->, .get()
+    - move
 4. Inheritance
     - inheritance (public, protected, private)
     - polymorphism and virtual functions

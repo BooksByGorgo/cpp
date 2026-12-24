@@ -201,17 +201,11 @@ DO NOT MODIFY THE AUTHOR INTRO section before chapter 0. it is written in lowerc
 13. Memory Management
     - scope, lifetime, storage duration
     - stack vs heap; pointer basics (&, *, ->, nullptr)
-    - new/delete
-    - don't use new/delete use std::unique_ptr
-    - std::shared_ptr, std::weak_ptr and .lock()
-    - accessing the managed object: *, ->, .get()
+    - new/delete, new[]/delete[]
+    - memory leaks, dangling pointers, double delete
+    - RAII in brief; smart pointers are left to cc++
     - move
-14. Special Members and Friends
-    - special member functions and the Rule of Five
-    - defaulted and deleted functions
-    - the Rule of Zero
-    - friends
-15. Odds and Ends
+14. Odds and Ends
     - explain exit() and when it might be more useful than return
     - explain using extern "C" to use c functions from c++
     - casting (static_cast, dynamic_cast, const_cast, reinterpret_cast)

@@ -4709,7 +4709,7 @@ Both failures throw the same `std::ios_base::failure`, so the `catch` block asks
 Stack memory is automatically managed --- variables are created when declared and destroyed when they go out of scope.
 Stack allocation is fast but limited in size and lifetime.
 
-Heap memory is manually managed (or managed through smart pointers).
+Heap memory is managed explicitly: your code requests it with `new` and releases it with `delete`.
 It persists until explicitly freed and can be much larger than the stack.
 
 You would need the heap when you need memory to outlive the current scope (e.g., creating an object inside a function and returning a pointer to it), or when the size of the data is not known at compile time (e.g., reading an unknown number of records from a file).
@@ -4718,20 +4718,28 @@ You would need the heap when you need memory to outlive the current scope (e.g.,
 
 ```cpp
 #include <iostream>
-#include <memory>
+#include <string>
+
+struct Track {
+    std::string name;
+
+    Track(const std::string &n) : name(n) {
+        std::cout << "+" << name << std::endl;
+    }
+
+    ~Track() {
+        std::cout << "-" << name << std::endl;
+    }
+};
 
 int main() {
-    auto p = std::make_shared<int>(99);
-    auto q = p;
-    auto r = p;
-
-    std::cout << p.use_count() << std::endl;
-
-    q.reset();
-    std::cout << p.use_count() << std::endl;
-
-    r.reset();
-    std::cout << p.use_count() << std::endl;
+    Track a("Glycerine");
+    Track *b = new Track("Today");
+    {
+        Track c("Black");
+    }
+    delete b;
+    std::cout << "end" << std::endl;
 
     return 0;
 }
@@ -4740,15 +4748,18 @@ int main() {
 It prints:
 
 ```
-3
-2
-1
++Glycerine
++Today
++Black
+-Black
+-Today
+end
+-Glycerine
 ```
 
-After creating `p`, `q`, and `r` all pointing to the same object, the reference count is 3.
-`q.reset()` releases q's ownership, dropping the count to 2.
-`r.reset()` releases r's ownership, dropping the count to 1.
-Only `p` still owns the object.
+`a` and `c` are stack objects, so each one is destroyed when its enclosing block ends: `c` at the closing brace of the inner block, and `a` when `main` returns, which is after `end` is printed.
+`b` points to a heap object, which is destroyed by `delete b;` and not before.
+Without that `delete`, `-Today` would never be printed.
 
 **3. What is the bug in the following code?**
 
@@ -4771,69 +4782,85 @@ The fix:
 delete[] volumes;
 ```
 
-**4. Why can you not copy a `std::unique_ptr`? What should you do instead if you want to transfer ownership?**
+**4. Suppose `count` holds a number that the user typed in. Why is `int scores[count];` not standard C++? Give two ways to get storage for exactly `count` scores.**
 
-A `std::unique_ptr` represents sole ownership of a resource.
-If you could copy it, two `unique_ptr`s would own the same memory, and both would try to delete it when destroyed, causing a double-free bug.
+The size of a stack array has to be known at compile time, and `count` is not known until the program runs.
+Many compilers accept the declaration anyway as a variable-length array, but that is a compiler extension, and a large `count` can overflow the stack.
 
-To transfer ownership, use `std::move`:
+Two standard ways to get the storage:
 
 ```cpp
-std::unique_ptr<int> a = std::make_unique<int>(42);
-std::unique_ptr<int> b = std::move(a);  // ownership transferred to b
-// a is now nullptr
+std::vector<int> scores(count);   // the vector frees its own memory
+
+int *scores = new int[count];     // you must delete[] scores later
 ```
+
+Both store the elements on the heap, where the size can be chosen while the program runs.
+Prefer the `std::vector`, because it releases the memory for you.
 
 **5. After `std::move(a)` is called, is it safe to use `a`? What state is `a` in?**
 
 After `std::move(a)`, `a` is in a valid but unspecified state.
 It is safe to assign a new value to `a` or to destroy it, but you should not read its value or call methods that depend on its contents.
 For `std::string`, the moved-from string is typically empty.
-For `std::unique_ptr`, the moved-from pointer is `nullptr`.
 
 **6. What is wrong with the following code?**
 
 ```cpp
-#include <memory>
 #include <iostream>
 
 int main() {
-    int *raw = new int(42);
-    std::unique_ptr<int> a(raw);
-    std::unique_ptr<int> b(raw);
+    int *a = new int(42);
+    int *b = a;
 
     std::cout << *a << std::endl;
+    delete a;
+    a = nullptr;
+
     std::cout << *b << std::endl;
+    delete b;
     return 0;
 }
 ```
 
-Both `a` and `b` are constructed from the same raw pointer, so they both think they own the same memory.
-When they go out of scope, both will try to `delete` the same pointer, resulting in a double-free bug (undefined behavior).
-This is why you should use `std::make_unique` instead of constructing `unique_ptr` from raw pointers, and never give the same raw pointer to two smart pointers.
+`a` and `b` hold the same address, so there is only one `int` on the heap.
+After `delete a;` that `int` has been freed, and `b` is a dangling pointer.
+Setting `a` to `nullptr` does not help, because `b` is a separate variable that still holds the old address.
 
-**7. If a `std::shared_ptr` is copied 4 times (so there are 5 `shared_ptr`s total pointing to the same object), what is the reference count? How many of those `shared_ptr`s need to be destroyed before the object is freed?**
+Two lines then have undefined behavior: `*b` reads memory that has already been freed, and `delete b;` frees the same memory a second time (a double delete).
 
-The reference count is **5**.
-All 5 `shared_ptr`s must be destroyed (or reset) before the object is freed.
-The object is deleted when the last `shared_ptr` owning it is destroyed, which brings the reference count from 1 to 0.
+The fix is to free the memory exactly once, after its last use:
 
-**8. Write a program that creates a `std::unique_ptr<std::string>` holding your favorite 90s song title. Move it to a second `unique_ptr`, then print from the second and verify the first is empty (check with `if (!ptr)`).**
+```cpp
+std::cout << *a << std::endl;
+std::cout << *b << std::endl;
+delete a;
+a = nullptr;
+b = nullptr;
+```
+
+**7. Calculation: A function runs `int *samples = new int[256];` every time it is called and returns without freeing the array. On a system where `int` is 4 bytes, how many bytes does one call leak? How many bytes have leaked after 1,000 calls?**
+
+One call allocates 256 `int`s of 4 bytes each, so it leaks 256 * 4 = **1,024 bytes**.
+After 1,000 calls the program has leaked 1,000 * 1,024 = **1,024,000 bytes**, a little under 1 MB.
+The memory is not returned until the program ends.
+
+**8. Write a program that uses `new` to create a `std::string` on the heap holding your favorite 90s song title. Print the title through the pointer and print its length using `->`. Then `delete` the string, set the pointer to `nullptr`, and verify that the pointer is null (check with `if (ptr == nullptr)`).**
 
 ```cpp
 #include <iostream>
-#include <memory>
 #include <string>
 
 int main() {
-    std::unique_ptr<std::string> first = std::make_unique<std::string>("Wannabe");
-    std::cout << "first: " << *first << std::endl;
+    std::string *song = new std::string("Wannabe");
+    std::cout << "title: " << *song << std::endl;
+    std::cout << "length: " << song->size() << std::endl;
 
-    std::unique_ptr<std::string> second = std::move(first);
-    std::cout << "second: " << *second << std::endl;
+    delete song;
+    song = nullptr;
 
-    if (!first) {
-        std::cout << "first is empty (nullptr)" << std::endl;
+    if (song == nullptr) {
+        std::cout << "song points to nothing" << std::endl;
     }
 
     return 0;
@@ -4843,9 +4870,9 @@ int main() {
 Output:
 
 ```
-first: Wannabe
-second: Wannabe
-first is empty (nullptr)
+title: Wannabe
+length: 7
+song points to nothing
 ```
 
 **9. What does the following code print?**
@@ -4903,22 +4930,22 @@ void play(Song *song) {
 
 The deeper fix is to use a reference (`Song &`) instead of a pointer when the function never wants to handle "no song", since references cannot be null and the caller is forced to provide a real `Song`.
 
-**12. Think about it: Explain RAII in your own words. Why is `std::unique_ptr` an RAII wrapper around `new`/`delete`? Name two other RAII types you have already seen earlier in this book.**
+**12. Think about it: Explain RAII in your own words. A `std::vector<int>` keeps its elements on the heap, so why do you never write `delete[]` for one? Name two other RAII types you have already seen earlier in this book.**
 
-RAII --- *Resource Acquisition Is Initialization* --- is the C++ idiom that ties the lifetime of a resource to the lifetime of an object on the stack.
+RAII --- *Resource Acquisition Is Initialization* --- is the C++ idiom that ties the lifetime of a resource to the lifetime of an object.
 The constructor of the object **acquires** the resource (memory, a file handle, a lock, etc.), and the destructor **releases** it.
 Because C++ guarantees that destructors run when an object goes out of scope --- whether that happens normally, via an early `return`, or because an exception was thrown --- you cannot accidentally forget to release the resource.
 
-`std::unique_ptr<T>` is the RAII wrapper around `new T(...)` / `delete` for heap memory.
-Its constructor takes ownership of a freshly `new`-allocated pointer, and its destructor calls `delete` for you.
-You never write the matching `delete` yourself, and you cannot leak the memory by taking an early `return`.
+A `std::vector<int>` is an RAII type.
+The vector allocates the heap buffer that holds its elements, and its destructor frees that buffer.
+You never write the matching `delete[]` yourself, and you cannot leak the buffer by taking an early `return`.
 
 Two other RAII types you have already seen:
 
-- **`std::vector<T>`** --- the vector's destructor frees the heap buffer that holds its elements.
+- **`std::string`** --- the string's destructor frees the heap buffer that holds its characters.
 - **`std::ofstream` / `std::ifstream`** --- the destructor closes the underlying file handle, so you do not have to call `.close()` yourself in normal code paths.
 
-Both follow the same pattern: a stack object that owns something on the heap or in the OS, and tears it down automatically when its scope ends.
+All three follow the same pattern: an object that owns something on the heap or in the OS, and releases it automatically when the object is destroyed.
 
 **13. Where is the bug?**
 
@@ -4947,60 +4974,85 @@ if (fav->size() > 100) {
 If the string is longer than 100 characters, the function returns *without* running `delete fav`, and the heap object lives forever (until the process exits).
 Adding another `delete` before the `return` would fix this one path, but the next time someone adds a new return statement they would have to remember to do the same thing.
 
-The correct fix is to stop using raw `new` for owning the heap object and let RAII do the cleanup:
+The correct fix is to stop using the heap for this object.
+Nothing here needs the string to outlive the function, so make it a stack variable and let its destructor do the cleanup:
 
 ```cpp
-#include <memory>
-
 void make_playlist(const std::string &title) {
-    auto fav = std::make_unique<std::string>(title);
-    if (fav->size() > 100) {
-        return;        // unique_ptr's destructor frees the string here
+    std::string fav = title;
+    if (fav.size() > 100) {
+        return;        // fav's destructor frees its buffer here
     }
-    std::cout << *fav << "\n";
+    std::cout << fav << "\n";
     // and here, when fav goes out of scope normally
 }
 ```
 
 Now there is no `delete` to forget, and *every* exit path --- the early `return`, the normal end of the function, even an exception thrown by `std::cout` --- frees the string automatically.
 That is the whole point of RAII.
+When an object does have to live on the heap, a smart pointer (covered in *Gorgo Continuing C++*) gives the same guarantee.
 
-**14. Write a program that uses `std::unique_ptr<int>` to wrap a heap integer and then passes the underlying raw pointer to a small C-style function**
+**14. Write a program that asks the user how many scores to enter, allocates an `int` array of exactly that size with `new[]`, reads the scores into it, prints their average, and frees the array.**
 
-```cpp
-void c_api(int *p) {
-    *p += 1;
-}
-```
-
-**Use `.get()` to obtain the raw pointer, call `c_api`, and then print the value.**
-**Why is it important that the `unique_ptr` *keeps* ownership across the call to `c_api` --- in particular, why must `c_api` not call `delete` on its parameter?**
+**Then write a second version that stores the scores in a `std::vector<int>`.**
+**Which line of the first version has no counterpart in the second?**
 
 ```cpp
 #include <iostream>
-#include <memory>
-
-void c_api(int *p) {
-    *p += 1;
-}
 
 int main() {
-    auto value = std::make_unique<int>(41);
+    int count = 0;
+    std::cout << "How many scores? ";
+    std::cin >> count;
+    if (count <= 0) {
+        std::cout << "Nothing to average." << std::endl;
+        return 0;
+    }
 
-    c_api(value.get());          // hand the raw pointer to the C function
+    int *scores = new int[count];
+    double total = 0;
+    for (int i = 0; i < count; ++i) {
+        std::cin >> scores[i];
+        total += scores[i];
+    }
+    std::cout << "Average: " << total / count << std::endl;
 
-    std::cout << *value << "\n"; // prints 42
+    delete[] scores;
     return 0;
 }
 ```
 
-`.get()` returns the raw pointer that the `unique_ptr` is managing without giving up ownership.
-The `unique_ptr` still owns the heap integer; `c_api` only borrows it for the duration of the call.
+Entering `3` and then `90 85 100` prints `Average: 91.6667`.
 
-It is critical that `c_api` does **not** call `delete` on its parameter.
-If it did, the `unique_ptr` would later run its own destructor and call `delete` *again* on the same address --- a classic **double-free** bug, and undefined behavior.
-The rule for raw pointers obtained via `.get()` is "look but do not delete": treat them as observers, never as owners.
-If a function genuinely needs to take ownership instead, hand it the `unique_ptr` itself with `std::move`, which transfers the ownership cleanly.
+The second version changes one line and drops another:
+
+```cpp
+#include <iostream>
+#include <vector>
+
+int main() {
+    int count = 0;
+    std::cout << "How many scores? ";
+    std::cin >> count;
+    if (count <= 0) {
+        std::cout << "Nothing to average." << std::endl;
+        return 0;
+    }
+
+    std::vector<int> scores(count);
+    double total = 0;
+    for (int i = 0; i < count; ++i) {
+        std::cin >> scores[i];
+        total += scores[i];
+    }
+    std::cout << "Average: " << total / count << std::endl;
+
+    return 0;
+}
+```
+
+The `new int[count]` line becomes the vector's declaration, and `delete[] scores;` has no counterpart: the vector's destructor frees the elements.
+If someone later adds an early `return` between the allocation and the `delete[]`, the first version leaks and the second does not.
 
 **15. Think about it: When a `std::string` is moved, no heap memory is allocated or freed. Explain what happens on the stack and on the heap during the move. Why is a move constant-time while a copy is proportional to the string's length?**
 
@@ -5043,536 +5095,74 @@ std::vector<int> make_data() {
 }
 ```
 
-**17. What does this print?**
+**17. Calculation: The title below has 28 characters, too many to fit inside the string object itself, so the characters are stored in a heap buffer.**
 
 ```cpp
-#include <iostream>
-#include <memory>
-#include <string>
-
-int main() {
-    auto a = std::make_shared<std::string>("Killing Me Softly");
-    std::cout << a.use_count() << std::endl;
-
-    auto b = a;
-    std::cout << a.use_count() << std::endl;
-
-    auto c = std::move(a);
-    std::cout << (a == nullptr) << std::endl;
-    std::cout << b.use_count() << std::endl;
-
-    return 0;
-}
+std::string a = "I Don't Want to Miss a Thing";
+std::string b = a;
+std::string c = std::move(a);
+std::string d = std::move(b);
 ```
 
-It prints:
+**How many character buffers does this code allocate on the heap?**
+**Which strings own a buffer after the last line has run?**
 
-```
-1
-2
-1
-2
-```
+It allocates **2** buffers.
 
-- After creating `a`, the reference count is 1.
-- After copying `a` to `b`, the reference count is 2.
-- After moving `a` to `c`, `a` is now `nullptr` (prints `1` for the comparison). The move transferred `a`'s ownership to `c` without changing the reference count, so `b.use_count()` is still 2 (shared between `b` and `c`).
+- Constructing `a` allocates one buffer and copies the 28 characters into it.
+- `std::string b = a;` is a copy, so it allocates a second buffer.
+- The two moves allocate nothing: `c` takes over the buffer that `a` owned, and `d` takes over the buffer that `b` owned.
+
+After the last line, `c` and `d` each own a buffer.
+`a` and `b` have been moved from and own no heap buffer.
 
 **18. What does this print?**
 
 ```cpp
 #include <iostream>
-#include <memory>
 #include <string>
 
+std::string *make_title() {
+    std::string *title = new std::string("Doll Parts");
+    return title;
+}
+
 int main() {
-    auto song = std::make_shared<std::string>("Doll Parts");
-    std::weak_ptr<std::string> watcher = song;
+    std::string *a = make_title();
+    std::string *b = a;
+    *b += " (live)";
 
-    std::cout << "before: count=" << song.use_count()
-              << " expired=" << watcher.expired() << "\n";
+    std::cout << *a << "\n";
+    std::cout << (a == b) << "\n";
+    std::cout << a->size() << "\n";
 
-    if (auto live = watcher.lock()) {
-        std::cout << "alive: " << *live << "\n";
-    }
-
-    song.reset();
-
-    std::cout << "after:  count=" << watcher.use_count()
-              << " expired=" << watcher.expired() << "\n";
-    if (auto live = watcher.lock()) {
-        std::cout << "alive: " << *live << "\n";
-    } else {
-        std::cout << "expired\n";
-    }
+    delete a;
     return 0;
 }
 ```
 
-**Why does the second `lock()` produce an empty `shared_ptr`?**
-**What would happen if the program tried `*watcher` directly instead of using `lock()`?**
+**Why is it safe for `make_title` to return `title`, when returning `&local` from `make_greeting` earlier in this chapter was a bug?**
+**What would go wrong if `main` also ran `delete b;` before returning?**
 
 It prints:
 
 ```
-before: count=1 expired=0
-alive: Doll Parts
-after:  count=0 expired=1
-expired
+Doll Parts (live)
+1
+17
 ```
 
-Initially `song` owns the string and `watcher` is a weak observer.
-The reference count is `1`; `watcher.expired()` is `false` (printed as `0`).
-The first `lock()` succeeds and gives us a temporary `shared_ptr` we can dereference.
+`a` and `b` hold the same address, so appending through `b` changes the one string that both point to.
+The comparison `a == b` is `true` (printed as `1`), and the string is now 17 characters long.
 
-After `song.reset()` releases the only `shared_ptr`, the count drops to `0` and the string is destroyed.
-`watcher.expired()` is now `true`, and `lock()` returns an empty `shared_ptr` --- so the second `if` falls into the `else` branch.
+`make_title` returns the address of a string on the heap.
+The pointer variable `title` is destroyed when the function returns, but the string it points to stays allocated until someone calls `delete`, so the address is still valid in `main`.
+`make_greeting` returned the address of a stack variable, which was destroyed when the function returned.
 
-Trying to dereference `watcher` directly is not even an option: `weak_ptr` does not have `operator*` or `operator->`.
-The library forces you through `.lock()` so the check-then-use pattern is unavoidable.
-If you somehow had a raw pointer to the destroyed object, dereferencing it would be undefined behavior --- which is exactly the bug `weak_ptr` exists to prevent.
+Adding `delete b;` would be a double delete.
+There is only one string, and `delete a;` has already freed it, so freeing it again through `b` is undefined behavior.
 
-# Chapter 14: Special Members and Friends
-
-**1. Explain the difference between the Rule of Five and the Rule of Zero. Which one should you prefer and why?**
-
-The **Rule of Five** says that if your class defines any one of the five special member functions (destructor, copy constructor, copy assignment, move constructor, move assignment), you should define all five.
-This is necessary when your class manages a resource directly (like raw heap memory with `new`/`delete`).
-
-The **Rule of Zero** says that you should design your classes so that they do not need to define any special member functions.
-Instead, use standard library types (`std::string`, `std::vector`, `std::unique_ptr`) that manage their own resources.
-The compiler-generated defaults will then do the right thing.
-
-You should prefer the **Rule of Zero** because it results in less code, fewer bugs, and classes that are easier to maintain.
-Only fall back to the Rule of Five when you have no choice but to manage a resource manually.
-
-**2. A coworker writes a class with a move constructor but `std::vector` keeps copying objects instead of moving them during reallocation. What is wrong with the move constructor?**
-
-```cpp
-class Track {
-private:
-    std::string title;
-    std::vector<int> samples;
-
-public:
-    Track(const std::string &t) : title(t) {}
-
-    Track(const Track &) = default;
-    Track &operator=(const Track &) = default;
-
-    Track(Track &&other)
-        : title(std::move(other.title)),
-          samples(std::move(other.samples)) {}
-};
-```
-
-The move constructor is missing `noexcept`.
-For a copyable class like this one, `std::vector` will only move elements during reallocation if the move constructor promises not to throw.
-Without `noexcept`, the vector falls back to copying because a failed move mid-reallocation would leave the vector in a broken state --- some elements moved, others lost.
-(If the class were move-only --- no copy operations at all --- the vector would have no choice but to move even without `noexcept`.)
-The fix:
-
-```cpp
-Track(Track &&other) noexcept
-    : title(std::move(other.title)),
-      samples(std::move(other.samples)) {}
-```
-
-**3. What does `= default` do when applied to a special member function? Why would you write `Song() = default;` instead of just omitting the default constructor?**
-
-`= default` tells the compiler to generate the default version of that special member function.
-
-You need `Song() = default;` when you have already defined another constructor (like a parameterized one).
-Defining any constructor suppresses the compiler's automatic generation of the default constructor.
-Writing `= default` brings it back without you having to write the body yourself.
-
-**4. What does the following code do, and why is it useful?**
-
-```cpp
-class Connection {
-public:
-    Connection(int fd) : fd_(fd) {}
-    Connection(const Connection &) = delete;
-    Connection &operator=(const Connection &) = delete;
-private:
-    int fd_;
-};
-```
-
-The `= delete` on the copy constructor and copy assignment operator prevents `Connection` objects from being copied.
-Any attempt to copy a `Connection` will produce a compile-time error.
-
-This is useful because copying a `Connection` would result in two objects managing the same file descriptor.
-When both are destroyed, the file descriptor would be closed twice, which is a bug.
-Deleting the copy operations forces the caller to use move semantics or pass by reference.
-
-**5. Why does `operator<<` for output have to be a free function (or a friend) rather than a member function of your class?**
-
-For `std::cout << myObject` to work, `operator<<` needs `std::ostream` as its left operand.
-If `operator<<` were a member function of your class, the syntax would be `myObject << std::cout`, which is backwards.
-The left operand of a binary operator determines which class's member function is called, and you cannot add member functions to `std::ostream` (you do not own it).
-So `operator<<` must be a free function, and if it needs access to private members, it must be declared as a `friend`.
-
-**6. What does the following program print?**
-
-```cpp
-#include <iostream>
-#include <string>
-
-class Vault {
-private:
-    std::string secret;
-
-public:
-    Vault(const std::string &s) : secret(s) {}
-
-    friend void peek(const Vault &v);
-};
-
-void peek(const Vault &v) {
-    std::cout << v.secret << std::endl;
-}
-
-int main() {
-    Vault v("Vogue");
-    peek(v);
-    return 0;
-}
-```
-
-It prints:
-
-```
-Vogue
-```
-
-The free function `peek` is declared as a `friend` of `Vault`, so it can access the private member `secret` directly.
-
-**7. If class `A` declares class `B` as a friend, and class `B` declares class `C` as a friend, can `C` access `A`'s private members? Why or why not?**
-
-No.
-Friendship is not transitive.
-`B` being a friend of `A` means `B` can access `A`'s privates.
-`C` being a friend of `B` means `C` can access `B`'s privates.
-But that does not give `C` any access to `A`.
-For `C` to access `A`'s private members, `A` would need to declare `C` as a friend directly.
-
-**8. A class has a `std::string name`, a `std::vector<int> scores` with 3 elements, and an `int id`. How many of the five special member functions do you need to write if all members are standard library types or built-in types?**
-
-Zero.
-All members (`std::string`, `std::vector<int>`, and `int`) are types that manage themselves.
-The compiler-generated destructor, copy constructor, copy assignment, move constructor, and move assignment all do the right thing.
-This is the Rule of Zero in action.
-
-**9. Write a class called `Album` with private members for `title` (string), `artist` (string), and `track_count` (int). Give it a parameterized constructor, a `const` member function that prints the album info, an overloaded `==` operator that compares all three fields, and a friend `operator<<` for output. Test it in `main()` by creating two albums, printing them with `<<`, and comparing them.**
-
-```cpp
-#include <iostream>
-#include <string>
-
-class Album {
-private:
-    std::string title;
-    std::string artist;
-    int track_count;
-
-public:
-    Album(const std::string &t, const std::string &a, int tc)
-        : title(t), artist(a), track_count(tc) {}
-
-    void print() const {
-        std::cout << title << " by " << artist
-                  << " (" << track_count << " tracks)" << std::endl;
-    }
-
-    bool operator==(const Album &other) const {
-        return title == other.title && artist == other.artist
-            && track_count == other.track_count;
-    }
-
-    friend std::ostream &operator<<(std::ostream &os, const Album &a);
-};
-
-std::ostream &operator<<(std::ostream &os, const Album &a) {
-    os << a.title << " by " << a.artist
-       << " (" << a.track_count << " tracks)";
-    return os;
-}
-
-int main() {
-    Album a("Vogue", "Madonna", 13);
-    Album b("Torn", "Natalie Imbruglia", 12);
-    Album c("Vogue", "Madonna", 13);
-
-    std::cout << a << std::endl;
-    std::cout << b << std::endl;
-
-    std::cout << (a == b) << std::endl;  // 0 (false)
-    std::cout << (a == c) << std::endl;  // 1 (true)
-
-    return 0;
-}
-```
-
-**10. Write a program that defines a class `Buffer` that owns a heap-allocated `char *` and a `std::size_t` length. Implement all five special member functions explicitly:**
-
-- destructor
-- copy constructor
-- copy assignment operator
-- move constructor (mark `noexcept`)
-- move assignment operator (mark `noexcept`)
-
-**Add a small helper that prints which special member is running ("copy ctor", "move ctor", and so on) so you can watch them fire.**
-**In `main`, create one `Buffer`, copy it into another, move-construct a third, and let all of them go out of scope.**
-**Trace the output by hand before you run it and confirm it matches.**
-
-```cpp
-#include <cstring>
-#include <iostream>
-#include <utility>
-
-class Buffer {
-    char *data;
-    std::size_t len;
-public:
-    explicit Buffer(std::size_t n)
-        : data(new char[n]), len(n) {
-        std::cout << "ctor (size " << len << ")\n";
-    }
-
-    ~Buffer() {
-        std::cout << "dtor (size " << len << ")\n";
-        delete[] data;
-    }
-
-    Buffer(const Buffer &other)
-        : data(new char[other.len]), len(other.len) {
-        std::memcpy(data, other.data, len);
-        std::cout << "copy ctor\n";
-    }
-
-    Buffer &operator=(const Buffer &other) {
-        std::cout << "copy assign\n";
-        if (this != &other) {
-            delete[] data;
-            len = other.len;
-            data = new char[len];
-            std::memcpy(data, other.data, len);
-        }
-        return *this;
-    }
-
-    Buffer(Buffer &&other) noexcept
-        : data(other.data), len(other.len) {
-        other.data = nullptr;
-        other.len  = 0;
-        std::cout << "move ctor\n";
-    }
-
-    Buffer &operator=(Buffer &&other) noexcept {
-        std::cout << "move assign\n";
-        if (this != &other) {
-            delete[] data;
-            data = other.data;
-            len  = other.len;
-            other.data = nullptr;
-            other.len  = 0;
-        }
-        return *this;
-    }
-};
-
-int main() {
-    Buffer a(8);                  // ctor
-    Buffer b = a;                 // copy ctor
-    Buffer c = std::move(a);      // move ctor
-    return 0;                     // dtors for c, b, a (a now owns nothing)
-}
-```
-
-Expected output:
-
-```
-ctor (size 8)
-copy ctor
-move ctor
-dtor (size 8)
-dtor (size 8)
-dtor (size 0)
-```
-
-Notes:
-
-- Local objects are destroyed in reverse declaration order, so `c` (size 8) goes first, then `b` (size 8), and the moved-from `a` (size 0) last.
-- The destructor still runs on the moved-from `a`, but its `len` is now `0` and `data` is `nullptr`, so the `delete[]` is a harmless no-op (`delete[] nullptr` is well-defined).
-- Both move operations are marked `noexcept`. That is required if we want `std::vector<Buffer>` to use them during reallocation (see exercise 12).
-- Both assignment operators check `this != &other` to handle the self-assignment case (see exercise 11).
-
-**11. Where is the bug?**
-
-```cpp
-class Buffer {
-    char *data;
-    std::size_t len;
-public:
-    Buffer(std::size_t n) : data(new char[n]), len(n) {}
-    ~Buffer() { delete[] data; }
-
-    Buffer &operator=(const Buffer &other) {
-        delete[] data;
-        len = other.len;
-        data = new char[len];
-        for (std::size_t i = 0; i < len; ++i) {
-            data[i] = other.data[i];
-        }
-        return *this;
-    }
-};
-
-int main() {
-    Buffer b(100);
-    b = b;            // assign to itself
-    return 0;
-}
-```
-
-**Walk through what happens inside `operator=` when the right-hand side *is* the left-hand side.**
-**Why do the buffer's contents end up destroyed, and what is the standard fix?**
-
-When the right-hand side and the left-hand side are the same object, this `operator=` first runs `delete[] data`, destroying the only copy of the contents.
-It then allocates a fresh buffer and assigns it to `data` --- but `other` *is* `*this`, so `other.data` now points at that same fresh, uninitialized buffer.
-The loop dutifully copies each uninitialized byte onto itself: no crash, but the buffer's contents are gone, silently replaced with garbage (and reading those indeterminate bytes is not even well-defined).
-
-The standard fix is to detect self-assignment and bail out before doing any destructive work:
-
-```cpp
-Buffer &operator=(const Buffer &other) {
-    if (this == &other) {
-        return *this;
-    }
-    delete[] data;
-    len  = other.len;
-    data = new char[len];
-    for (std::size_t i = 0; i < len; ++i) {
-        data[i] = other.data[i];
-    }
-    return *this;
-}
-```
-
-A more robust pattern is **copy-and-swap**, which gets self-assignment safety and exception safety in one step:
-
-```cpp
-Buffer &operator=(Buffer other) {     // by value: makes a copy first
-    using std::swap;
-    swap(data, other.data);
-    swap(len,  other.len);
-    return *this;
-}                                      // other's destructor frees the old buffer
-```
-
-(Note that copy-and-swap relies on a correct *deep* copy constructor --- the exercise's class does not define one, so the implicitly generated shallow copy would lead to a double free.
-Write the copy constructor first.)
-
-Either form makes `b = b;` a safe no-op instead of silent data loss.
-
-**12. Think about it: Why does `std::vector` insist that the move constructor be marked `noexcept` before it will use it during reallocation? What does the vector do *instead* if your move constructor is not `noexcept`, and what is the performance cost?**
-
-When `std::vector` runs out of capacity and has to grow, it allocates a new (larger) buffer and has to relocate every existing element from the old buffer into the new one.
-Vector wants this relocation to be **strongly exception safe**: if anything goes wrong partway through, the vector should be left exactly as it was before the `push_back` --- the old buffer still intact, no elements lost, no half-moved state.
-
-If the element type's move constructor is `noexcept`, the vector can move each element into the new buffer with confidence that the move cannot throw.
-If the move *might* throw, vector cannot recover --- once you have moved 5 of 10 elements and the 6th move throws, the first 5 elements have been clobbered and there is no way to roll back.
-So the standard requires that vector only move elements during reallocation when their move is `noexcept`.
-Otherwise it falls back to **copying** them instead, which is exception-safe (if a copy throws, the originals are still untouched), but loses the entire performance benefit of move semantics.
-
-The cost is exactly the cost of copying instead of moving.
-For a vector of 10,000 `std::string`s, that is 10,000 heap allocations and 10,000 character-array copies on every reallocation.
-For a vector of `noexcept`-movable strings, it is 10,000 pointer swaps.
-This is why mature classes that own resources almost always mark their move operations `noexcept`.
-
-**13. What does this print? Trace through the output, paying attention to which special member function is called for each line.**
-
-```cpp
-#include <iostream>
-#include <string>
-#include <utility>
-
-class Track {
-    std::string title;
-public:
-    Track(const std::string &t) : title(t) {
-        std::cout << "ctor: " << title << "\n";
-    }
-    Track(const Track &other) : title(other.title) {
-        std::cout << "copy: " << title << "\n";
-    }
-    Track(Track &&other) noexcept
-        : title(std::move(other.title)) {
-        std::cout << "move: " << title << "\n";
-    }
-};
-
-int main() {
-    Track a("Only Happy When It Rains");
-    Track b = a;
-    Track c = std::move(a);
-    Track d = Track("Standing Outside a Broken Phone Booth");
-    return 0;
-}
-```
-
-**(Note: since C++17 the last move is *guaranteed* to be elided --- `d` is constructed in place.**
-**Explain what the output is, and what it would have been if the temporary were materialized and moved.)**
-
-The output is:
-
-```
-ctor: Only Happy When It Rains
-copy: Only Happy When It Rains
-move: Only Happy When It Rains
-ctor: Standing Outside a Broken Phone Booth
-```
-
-- `Track a("Only Happy When It Rains")` calls the regular constructor.
-- `Track b = a` calls the copy constructor because `a` is an lvalue.
-- `Track c = std::move(a)` calls the move constructor because `std::move(a)` casts `a` to an rvalue.
-- `Track d = Track("Standing Outside a Broken Phone Booth")` constructs `d` directly in place: since C++17, copy elision here is *guaranteed*, so there is no temporary and no move.
-
-If the temporary were materialized and moved (as could happen before C++17), the last line would instead produce two lines of output:
-
-```
-ctor: Standing Outside a Broken Phone Booth
-move: Standing Outside a Broken Phone Booth
-```
-
-**14. Think about it: Consider a function that accepts a `std::unique_ptr<Widget>` by value. Why does this force the caller to use `std::move`? What happens to the caller's `unique_ptr` after the call? Why is this a useful pattern for expressing "this function takes ownership"?**
-
-`std::unique_ptr` has a deleted copy constructor --- it cannot be copied.
-The only way to initialize the function parameter is by *moving* from the caller's `unique_ptr`.
-Since the caller's variable is an lvalue, you must write `std::move(ptr)` to cast it to an rvalue, enabling the move constructor.
-
-After the call, the caller's `unique_ptr` is `nullptr` --- it no longer owns the resource.
-The function now has sole ownership, and the resource will be destroyed when the function's parameter goes out of scope (or when the function explicitly moves it elsewhere).
-
-This pattern is useful because it makes ownership transfer **explicit and visible at the call site**.
-When you see `take_widget(std::move(widget))`, both the reader and the compiler know that `widget` is being given away.
-The caller cannot accidentally use `widget` after the call expecting it to still hold something --- it is obviously empty.
-This is much clearer than passing a raw pointer, where it is ambiguous whether the function takes ownership or just borrows the pointer.
-
-**15. Calculation: On a typical 64-bit Linux system where `std::string` is 32 bytes and `std::size_t` is 8 bytes, what is `sizeof(Buffer)` for the class in exercise 11 (`char *data; std::size_t len;`)? What is `sizeof(Track)` for the class in exercise 13 (a single `std::string title;` member)? Account for any padding the compiler is likely to insert.**
-
-`Buffer` has a `char *data` (8 bytes on a 64-bit system) and a `std::size_t len` (8 bytes).
-Both members are 8-byte aligned and the pointer comes first, so the layout is `data` followed immediately by `len` with no padding.
-`sizeof(Buffer)` is **16 bytes**.
-
-`Track` has a single `std::string title` member.
-The libstdc++ `std::string` is 32 bytes on this platform, so `sizeof(Track)` is **32 bytes** --- the same as the `std::string` it contains, with no extra padding because there are no other members.
-
-These results are platform- and library-dependent: libc++ historically uses a 24-byte `std::string`, MSVC's STL uses 32 bytes, and a 32-bit system would shrink the pointer and `std::size_t` in `Buffer` to 4 bytes each.
-Use `sizeof` itself when you need a guaranteed answer on a particular target.
-
-# Chapter 15: Odds and Ends
+# Chapter 14: Odds and Ends
 
 **1. What does the following program print if the file `data.txt` does not exist?**
 

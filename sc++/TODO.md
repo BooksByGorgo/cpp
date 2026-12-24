@@ -4,4 +4,4 @@
 
 - [x] ch12: add delegating constructors
 - [x] ch12: add static members
-- [ ] ch15: extract casts into their own chapter
+- [ ] ch14: extract casts into their own chapter
