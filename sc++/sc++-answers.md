@@ -4153,6 +4153,168 @@ abc -> invalid: not a number
 The `parse_age` function catches `std::stoi`'s exceptions and re-throws them with our own messages, then does the `[0, 150]` range check itself.
 The caller in `main` distinguishes the two error categories with separate `catch` clauses, so different error types get different messages without using a single generic `catch(...)`.
 
+**12. What does this print?**
+
+```cpp
+#include <iostream>
+#include <sstream>
+#include <string>
+
+int main() {
+    std::istringstream in("3 Ozzfest");
+    in.exceptions(std::ios::failbit | std::ios::badbit);
+
+    try {
+        int count;
+        std::string show;
+        int price;
+        in >> count;
+        std::cout << "A" << std::endl;
+        in >> show;
+        std::cout << "B" << std::endl;
+        in >> price;
+        std::cout << "C" << std::endl;
+    } catch (const std::ios_base::failure &) {
+        std::cout << "D" << std::endl;
+    }
+    std::cout << "E" << std::endl;
+    return 0;
+}
+```
+
+```
+A
+B
+D
+E
+```
+
+The input holds a count and a show but no price.
+The first two reads succeed, so `A` and `B` print.
+The third read finds nothing left to read and fails, and because `std::ios::failbit` is selected, the stream throws a `std::ios_base::failure`.
+The rest of the `try` block is skipped, so `C` never prints, and the `catch` block prints `D`.
+Execution then continues after the `catch` block and prints `E`.
+
+**13. Where is the bug? This program is supposed to print `total: 60`, but it crashes with an uncaught `std::ios_base::failure` instead. Why? Give two ways to fix it.**
+
+```cpp
+#include <iostream>
+#include <sstream>
+
+int main() {
+    std::istringstream in("10 20 30");
+    in.exceptions(std::ios::failbit | std::ios::badbit);
+
+    int total = 0;
+    int n;
+    while (in >> n) {
+        total += n;
+    }
+    std::cout << "total: " << total << std::endl;
+    return 0;
+}
+```
+
+The loop is meant to end when `in >> n` fails at the end of the input.
+With `std::ios::failbit` selected, that failed read throws instead of making the loop condition false.
+Nothing catches the exception, so the program is terminated before it prints the total.
+
+One fix is to stop selecting `failbit`, so the loop ends the way it did in Chapter 9.
+Selecting only `std::ios::badbit` still throws if the stream itself breaks:
+
+```cpp
+#include <iostream>
+#include <sstream>
+
+int main() {
+    std::istringstream in("10 20 30");
+    in.exceptions(std::ios::badbit);
+
+    int total = 0;
+    int n;
+    while (in >> n) {
+        total += n;
+    }
+    std::cout << "total: " << total << std::endl;
+    return 0;
+}
+```
+
+The other fix is to keep `failbit` and catch the exception.
+The `catch` block has to check `eof()`, because the same exception is thrown for bad data in the middle of the input:
+
+```cpp
+#include <iostream>
+#include <sstream>
+
+int main() {
+    std::istringstream in("10 20 30");
+    in.exceptions(std::ios::failbit | std::ios::badbit);
+
+    int total = 0;
+    int n;
+    try {
+        while (in >> n) {
+            total += n;
+        }
+    } catch (const std::ios_base::failure &) {
+        if (!in.eof()) {
+            std::cout << "bad data in the input" << std::endl;
+            return 1;
+        }
+    }
+    std::cout << "total: " << total << std::endl;
+    return 0;
+}
+```
+
+The first fix is simpler, and it is the better choice here because running out of numbers is the normal way for this loop to finish.
+
+**14. Think about it: The version of `print_total` that checks after every read can say exactly which value was wrong, and the version that uses `exceptions()` cannot. Describe one program where you would keep the checks and one where the single `catch` block is the better choice.**
+
+Keep the checks when a person is typing the input and can fix a mistake.
+A program that asks for a count, a show, and a price one at a time should say which answer was wrong and ask for that one again, and it needs a check after each read to do that.
+
+Use `exceptions()` when the data comes from a file that another program wrote and every value has to be there.
+If any read fails, the file is damaged and the program cannot continue, so one `catch` block that reports the damaged file is all the error handling the program needs.
+The reading code is also shorter and easier to follow, because it contains only the reads.
+
+**15. Write a program that reads a jersey number, a last name, and a points total from `std::cin` --- for example `23 Jordan 38` --- and prints a line like `Jordan (#23) scored 38 points`. Use `std::cin.exceptions()` and a single `catch` block that prints one message if the input ended too soon and a different message if it had bad data in it. Test it with good input, with a word where a number should be, and with input that stops after the name. (To end the input from the keyboard, press Ctrl+D on Linux or macOS, or Ctrl+Z and then Enter on Windows.)**
+
+```cpp
+#include <iostream>
+#include <string>
+
+int main() {
+    std::cin.exceptions(std::ios::failbit | std::ios::badbit);
+
+    try {
+        int number;
+        std::string name;
+        int points;
+        std::cin >> number >> name >> points;
+
+        std::cout << name << " (#" << number << ") scored "
+                  << points << " points" << std::endl;
+    } catch (const std::ios_base::failure &) {
+        if (std::cin.eof()) {
+            std::cout << "the input ended too soon" << std::endl;
+        } else {
+            std::cout << "the input has bad data in it" << std::endl;
+        }
+        return 1;
+    }
+
+    return 0;
+}
+```
+
+With the input `23 Jordan 38` the program prints `Jordan (#23) scored 38 points`.
+With `twenty-three Jordan 38` the first read fails on bad data and the program prints `the input has bad data in it`.
+With `23 Jordan` followed by the end of the input, the third read finds nothing to read and the program prints `the input ended too soon`.
+
+Both failures throw the same `std::ios_base::failure`, so the `catch` block asks the stream which one happened: `std::cin.eof()` is true only when the input ran out.
+
 # Chapter 13: Memory Management
 
 **1. What is the difference between stack and heap memory? Give one situation where you would need to use the heap.**
