@@ -142,6 +142,7 @@ DO NOT MODIFY THE AUTHOR INTRO section before chapter 0. it is written in lowerc
     - structures can be problematic to pass by value, why const struct type *var is useful
     - recursive functions
     - function pointers (basics, typedef, callbacks)
+    - variadic functions (brief overview): `printf` as the familiar example, the conventions a function uses to find its arguments, default argument promotions, one small `<stdarg.h>` example, and pointers to references for writing them
 8. Allocating memory
     - global variables get started at the beginning of a program and stay around until the program finishes
     - local variables are declared inside of functions and go away when the function goes away

@@ -53,6 +53,8 @@ Songs, movies, and cultural references appearing in the text, organized by chapt
 - Iron Man --- Black Sabbath
 - She-Ra: Princess of Power (1985 cartoon)
 - He-Man and the Masters of the Universe (1983 cartoon)
+- Back to the Future (1985 film)
+- Pac-Man (1980 arcade game)
 
 ## Chapter 9: Numbers and Casting
 - Danger Zone --- Kenny Loggins

@@ -92,3 +92,25 @@
 - Write a `swap` that takes `int *a, int *b` and correctly exchanges the values in the caller.
 - Write a broken `swap(int a, int b)` and verify that the caller's values are unchanged after it returns.
 - Explain the difference in terms of pass-by-value.
+
+## Variadic functions
+
+- What in a prototype tells you that a function is variadic, and which arguments must every call still supply?
+- Which two families of variadic functions from the standard library have you already been calling?
+- What does the compiler do for an ordinary parameter that it cannot do for a variable argument?
+- A variadic function is not told how many arguments it received or what their types are. Name three conventions it can use to find out, and say which one `printf` uses.
+- What happens when a call does not follow the function's convention?
+- Why can gcc and clang warn about a mismatched `printf` call, and why does that depend on the format string being a string literal?
+- How does `std::println` in C++ differ from `printf` in what the compiler knows about the arguments?
+- What are the default argument promotions, and how do they explain why `%f` prints both a `float` and a `double`?
+- Why does `scanf` need `%lf` for a `double` when `printf` does not?
+- What does each of `va_list`, `va_start`, `va_arg`, and `va_end` do?
+- Why are `va_arg(args, char)` and `va_arg(args, float)` always wrong?
+- Which two simpler designs should you consider before writing a variadic function?
+- Which references does the chapter recommend before you write one for real use?
+
+### Experiment: break the convention
+
+- Type in the `sum` function from the chapter and confirm that `sum(3, 10, 50, 200)` returns 260.
+- Change the call to `sum(4, 10, 50, 200)`, then to `sum(2, 10.0, 50)`. Compile each with `-Wall -Wextra`, note whether the compiler warns, and run it.
+- Compile `printf("%s\n", 88);` with `-Wall` and compare what the compiler tells you this time.
