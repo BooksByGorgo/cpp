@@ -1276,6 +1276,142 @@ Doubled:  2 4 6 8 10
 Negated:  -2 -4 -6 -8 -10
 ```
 
+---
+
+**10. Think about it:** When you compile with `-Wall`, the compiler warns about `printf("%s\n", 88)` but accepts `sum(2, 10.0, 50)` without a warning.
+Both calls pass an argument of the wrong type to a variadic function.
+Why can the compiler catch the first mistake and not the second?
+
+**Answer:** The compiler can check a call only against information it has, and for the variable arguments the prototype provides none.
+`int printf(const char *format, ...)` and `int sum(int count, ...)` both end in an ellipsis, which says only that more arguments may follow.
+
+`printf` is checked because gcc and clang have built-in knowledge of its convention.
+They know that the first argument is a format string and what type each format specifier requires, so they read the string literal `"%s\n"` at compile time, see that `%s` requires a `char *`, and warn that the argument is an `int`.
+
+The convention of `sum`, a count followed by that many `int` values, exists only in the body of `sum` and in its documentation.
+The compiler does not read the body of a function to check a call to it, so `sum(2, 10.0, 50)` is accepted, and the mistake becomes undefined behavior when the program runs.
+
+gcc and clang do let you mark your own function as following the `printf` convention, with `__attribute__((format(printf, 1, 2)))`, and they then check calls to it the same way.
+There is no such marking for a count convention.
+
+---
+
+**11. What does this print?** The program uses the `sum` function from this chapter.
+
+```c
+int main(void) {
+    printf("%d\n", sum(2, 10, 20, 30));
+    printf("%d\n", sum(0));
+    return 0;
+}
+```
+
+**Answer:**
+
+```
+30
+0
+```
+
+In the first call the count is 2, so `sum` calls `va_arg` twice and adds `10` and `20`.
+The third variable argument, `30`, is never read.
+Passing more arguments than the function reads is allowed: the extra arguments are evaluated and then ignored.
+The opposite mistake, a count larger than the number of arguments, is the one that causes undefined behavior.
+
+In the second call the count is 0, so the loop body never runs and `va_arg` is never called.
+A call may pass no variable arguments at all, and `sum` returns its initial total of `0`.
+
+---
+
+**12. Where is the bug?** This program should print `1988.0`, the average release year of the three *Back to the Future* films.
+
+```c
+double average(int count, ...) {
+    va_list args;
+    va_start(args, count);
+    double total = 0;
+    for (int i = 0; i < count; i++) {
+        total += va_arg(args, double);
+    }
+    va_end(args);
+    return total / count;
+}
+
+int main(void) {
+    printf("%.1f\n", average(3, 1985, 1989, 1990));
+    return 0;
+}
+```
+
+**Answer:** The call passes three `int` arguments, but `average` reads each one with `va_arg(args, double)`.
+If `average` had an ordinary `double` parameter, the compiler would convert `1985` to `1985.0`.
+A variable argument is not converted, because the prototype does not tell the compiler what type `average` expects.
+The default argument promotions do not help either, because they leave an `int` as an `int`.
+
+Reading an `int` argument as a `double` is undefined behavior.
+The program compiles without a warning, even with `-Wall -Wextra`, and prints garbage: on one x86-64 Linux system it printed `0.0` when compiled with gcc and `-nan` when compiled with clang.
+
+There are two ways to fix it.
+Either pass arguments of the type the function reads:
+
+```c
+printf("%.1f\n", average(3, 1985.0, 1989.0, 1990.0));
+```
+
+or read the type the callers pass:
+
+```c
+total += va_arg(args, int);
+```
+
+Both versions print `1988.0`.
+Whichever you choose, the function's documentation has to state the type, because the prototype cannot.
+
+---
+
+**13. Write a program** that defines a variadic function `int max_of(int count, ...)` which returns the largest of its `count` `int` arguments.
+Test it with one argument and with several.
+What does your function require of `count`, and what happens if a caller ignores that requirement?
+
+**Answer:**
+
+```c
+#include <stdarg.h>
+#include <stdio.h>
+
+int max_of(int count, ...) {
+    va_list args;
+    va_start(args, count);
+    int best = va_arg(args, int);    // requires count >= 1
+    for (int i = 1; i < count; i++) {
+        int next = va_arg(args, int);
+        if (next > best) {
+            best = next;
+        }
+    }
+    va_end(args);
+    return best;
+}
+
+int main(void) {
+    printf("%d\n", max_of(1, 1955));
+    printf("%d\n", max_of(4, 1985, 1955, 2015, 1885));
+    return 0;
+}
+```
+
+Output:
+
+```
+1955
+2015
+```
+
+This version reads the first variable argument before the loop, so it requires `count` to be at least 1 and to match the number of `int` arguments that follow.
+`max_of(0)` makes the function call `va_arg` when there is no argument to read, and `max_of(3, 1985, 1955)` makes it read a third argument that was never passed.
+Both are undefined behavior, and `max_of` has no way to detect either one, because `va_arg` cannot report that the arguments have run out.
+All the function can do is state the requirement in its documentation.
+
 # 8. Allocating Memory
 
 **1. Think about it:** Why would you choose `calloc` over `malloc` followed by `memset` to zero?
