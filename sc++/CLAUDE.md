@@ -146,6 +146,7 @@ DO NOT MODIFY THE AUTHOR INTRO section before chapter 0. it is written in lowerc
     - binary addition and subtraction
     - shift operators (`<<`, `>>`)
     - byte order: big endian vs little endian, when it matters, `std::endian` and `std::byteswap`
+    - floating point: sign, exponent, and mantissa; no unsigned floats; two zeros; decimals that cannot be stored exactly (the perfect multiple of SiN rule); why loop counters should not be floating point
 8. Containers
     - std::array
     - std::vector
