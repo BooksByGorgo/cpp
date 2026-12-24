@@ -94,6 +94,9 @@ Songs, movies, and cultural references appearing in the text, organized by chapt
 - The Freshmen --- The Verve Pipe
 - Save Tonight --- Eagle-Eye Cherry
 - Torn / Vogue / Iris (stack-unwinding exercise; repeats of ch14/ch03 entries)
+- Lollapalooza (ticket order in the stream exceptions examples)
+- Ozzfest (ticket order in the stream exceptions exercise)
+- Michael Jordan, number 23 (sample input in the stream exceptions exercise)
 
 ## Chapter 13: Memory Management
 - Under the Bridge --- Red Hot Chili Peppers

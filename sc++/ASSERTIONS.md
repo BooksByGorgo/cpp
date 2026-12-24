@@ -196,14 +196,19 @@ All other rows give the reason the statement stands uncited.
 | ch12 | 177 | best practice | Always catch specific types first and use `catch (...)` only as a safety net. | author's guidance; rationale in the text |
 | ch12 | 180 | best practice | **Tip:** Always catch exceptions by `const` reference (`const std::exception &e`). | added [Core Guidelines E.15](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#re-exception-ref) |
 | ch12 | 239 | best practice | This automatic cleanup during stack unwinding is why destructors are so important --- and why you should manage resources through objects rather than raw `new`/`delete`. | author's guidance; rationale in the text |
-| ch12 | 467 | best practice | Never throw from a destructor. | added [Core Guidelines E.16](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#re-never-fail) |
+| ch12 | 243 | best practice | Never throw from a destructor. | added [Core Guidelines E.16](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#re-never-fail) |
 | ch12 | 260 | empirical | `noexcept` is not just documentation --- the compiler uses it to generate more efficient code. | verifiable against the toolchain/standard |
 | ch12 | 266 | best practice | **Tip:** Mark functions `noexcept` when you are certain they will not throw. | added [Core Guidelines F.6](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rf-noexcept) |
-| ch12 | 280 | opinion | They are best for truly exceptional situations --- file not found, out of memory, network failure. | author's opinion |
-| ch12 | 281 | empirical | For errors that are a normal part of a function's contract (like parsing invalid user input), the overhead of exception handling can be unnecessary. | verifiable against the toolchain/standard |
-| ch12 | 358 | best practice | A good rule of thumb: if the caller is *likely* to handle the error immediately, use `std::expected`. | author's guidance; rationale in the text |
-| ch12 | 359 | best practice | If the error should propagate up several layers, use exceptions. | author's guidance; rationale in the text |
-| ch12 | 464 | popularity | The standard exception types in `<stdexcept>` cover most common error categories. | folklore; no canonical source |
+| ch12 | 352 | opinion | The checks are also easy to get wrong. | author's opinion; the next sentence gives an example |
+| ch12 | 356 | opinion | Leaving the checks out is worse. | author's opinion; the next sentence shows the wrong total it prints |
+| ch12 | 440 | empirical | It is written by your standard library (g++ produces `basic_ios::clear: iostream error`), so print a message of your own. | verifiable against the toolchain (libstdc++ 15) |
+| ch12 | 449 | best practice | **Trap:** Leave `std::ios::eofbit` out of the flags you pass to `exceptions()`. | author's guidance; rationale in the text |
+| ch12 | 457 | best practice | Use stream exceptions when the data has to be there, and check the stream yourself when running out of data is the normal way to finish. | author's guidance; rationale in the text |
+| ch12 | 469 | opinion | They are best for truly exceptional situations --- file not found, out of memory, network failure. | author's opinion |
+| ch12 | 470 | empirical | For errors that are a normal part of a function's contract (like parsing invalid user input), the overhead of exception handling can be unnecessary. | verifiable against the toolchain/standard |
+| ch12 | 547 | best practice | A good rule of thumb: if the caller is *likely* to handle the error immediately, use `std::expected`. | author's guidance; rationale in the text |
+| ch12 | 548 | best practice | If the error should propagate up several layers, use exceptions. | author's guidance; rationale in the text |
+| ch12 | 653 | popularity | The standard exception types in `<stdexcept>` cover most common error categories. | folklore; no canonical source |
 | ch13 | 118 | best practice | Do not use it. | author's guidance; rationale in the text |
 | ch13 | 141 | best practice | **Tip:** Prefer stack allocation whenever possible. | added [Core Guidelines R.5](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rr-scoped) |
 | ch13 | 255 | historical | Historically C++ used `NULL` to indicate a pointer to nothing. | well-known history; no single source |

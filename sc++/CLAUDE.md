@@ -186,6 +186,7 @@ DO NOT MODIFY THE AUTHOR INTRO section before chapter 0. it is written in lowerc
     - throwing and catching exceptions
     - stack unwinding
     - noexcept
+    - stream exceptions: `exceptions()` and `std::ios_base::failure` replace a check after every read with one catch block
     - std::expected (C++23) as an alternative to exceptions
     - when to use exceptions vs std::expected
 13. Memory Management
