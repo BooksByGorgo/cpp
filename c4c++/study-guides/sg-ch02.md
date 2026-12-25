@@ -2,7 +2,7 @@
 
 ## Basic types
 
-- Name the built-in integer and floating-point types in C and describe one situation where you would reach for each.
+- Name the built-in integer and floating-point types in C and describe one situation where you would use each.
 - What is the difference between `signed char` and `unsigned char` in terms of the values each can hold?
 - Why does C89 lack a `bool` keyword, and what does `<stdbool.h>` add?
 - Without including `<stdbool.h>`, how would you represent true and false in C89 code?

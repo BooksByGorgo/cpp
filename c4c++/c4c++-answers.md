@@ -139,7 +139,7 @@ Output:
 # 2. Variables
 
 **1. Think about it:** In C++, `auto x = 42;` lets the compiler deduce the type.
-C has no `auto` type deduction.
+Before C23, C has no `auto` type deduction.
 What advantage does requiring explicit types give to someone reading unfamiliar C code?
 
 **Answer:** When every variable has an explicit type, you can read a function and immediately know the size, range, and semantics of each variable without tracing through initializers or return types.
@@ -570,7 +570,8 @@ x++;
 - `25 % 4` = **1**.
   The remainder of 25 / 4: 25 - (6 * 4) = 1.
 - `-25 % 4` = **-1**.
-  The `%` operator preserves the sign of the dividend (left operand). -25 / 4 = -6 (truncated toward zero), remainder = -25 - (-6 * 4) = -25 + 24 = -1.
+  The `%` operator preserves the sign of the dividend (left operand).
+  Since -25 / 4 = -6 (truncated toward zero), the remainder is -25 - (-6 * 4) = -25 + 24 = -1.
 - `(1 << 4) | (1 << 1)` = **18**.
   `1 << 4` is 16 (binary `10000`), `1 << 1` is 2 (binary `00010`).
   OR-ing them gives binary `10010` = 18.
@@ -878,7 +879,9 @@ int main(void) {
 
     do {
         printf("> ");
-        scanf("%d", &num);
+        if (scanf("%d", &num) != 1) {
+            break;
+        }
         if (num != 0) {
             sum += num;
             count++;
@@ -942,7 +945,7 @@ printf("%d %d %d\n", *p, *(p - 1), p[1]);
 
 ---
 
-**3. Calculation:** On a 64-bit system, what is `sizeof(int *)`, `sizeof(char *)`, and `sizeof(double *)`?
+**3. Calculation:** On a 64-bit system, what are `sizeof(int *)`, `sizeof(char *)`, and `sizeof(double *)`?
 
 **Answer:** All three are **8 bytes**.
 On a 64-bit system, all pointers are 8 bytes (64 bits) regardless of the type they point to.
@@ -1063,7 +1066,7 @@ What does this simplify in the language?
 
 **Answer:** Having only pass by value simplifies the language and its calling conventions.
 Every function call copies its arguments, so you always know that a function cannot modify your local variables unless you explicitly give it a pointer.
-This makes reasoning about code simpler: if you see `f(x)`, you know `x` cannot change (unless `x` is already a pointer).
+This makes reasoning about code simpler: if you see `f(x)`, you know `x` cannot change (although if `x` is a pointer or an array, the data it points to can).
 It also simplifies the compiler --- there is no need for reference semantics, no hidden indirection, and no ambiguity about whether an argument is an alias for another variable.
 When you do want a function to modify a variable, you explicitly pass `&x`, making the intent clear at the call site.
 
@@ -1155,7 +1158,7 @@ The `values` array is `1000 * 4 = 4000` bytes.
 The `count` field is 4 bytes.
 The total struct size is at least 4004 bytes (possibly more due to padding, but typically no padding is needed here since all fields are `int`).
 Every call to `process_data` copies all 4004 bytes onto the stack.
-This is why passing large structs by `const` pointer (`const struct data *d`) is strongly preferred.
+This is why passing large structs by pointer to `const` data (`const struct data *d`) is strongly preferred.
 
 ---
 
@@ -1575,6 +1578,7 @@ The `%c` specifier prints the character `'E'`, and `%d` prints the numeric value
 
 **Answer:** `sizeof("Danger")` is **7**.
 The string "Danger" has 6 characters plus the null terminator `\0`.
+A string literal is an array of `char` (here `char[7]`), and `sizeof` reports the size of the whole array, not the 8-byte size of a pointer.
 `sizeof((int)0)` is **4**.
 Casting `0` to an `int` yields an integer value, which takes 4 bytes.
 
@@ -1596,10 +1600,11 @@ int main(void) {
 **Answer:** This code attempts to parse a string by casting the character pointer to an integer.
 This is a logic error.
 Instead of converting the text `"100"` to the value `100`, it truncates the memory address where the string literal is stored into an `int`, resulting in a meaningless number.
-To parse strings to integers, use `strtol`:
+To parse strings to integers, include `<stdlib.h>` and use `strtol`, and print the `long` result with `%ld`:
 
 ```c
 long score = strtol(score_str, NULL, 10);
+printf("You got a %ld percent!\n", score);
 ```
 
 ---
@@ -1698,7 +1703,7 @@ If the file does not exist, `fopen` returns `NULL`, and `fprintf(NULL, ...)` is 
 The fix:
 
 ```c
-FILE *f = fopen("noexist.txt", "r");
+FILE *f = fopen("noexist.txt", "w");
 if (f == NULL) {
     perror("fopen");
     return 1;
@@ -1707,8 +1712,8 @@ fprintf(f, "Hello\n");
 fclose(f);
 ```
 
-Also, opening a nonexistent file with `"r"` (read) will always fail.
-If the intent is to write, the mode should be `"w"`.
+The fix also changes the mode: a stream opened with `"r"` is read-only, so `fprintf` fails even when the file exists.
+The code writes to the file, so it must open it with `"w"`.
 
 ---
 
@@ -1950,7 +1955,7 @@ Adios!
 ```
 
 `atexit` registers `cleanup` to be called when the program exits.
-`printf` prints `"Starting..."`, then `exit(0)` triggers the `atexit` handlers, which calls `cleanup`, printing `"Adios!"`.
+`printf` prints `"Starting..."`, then `exit(0)` calls the registered `atexit` handler, `cleanup`, which prints `"Adios!"`.
 The `exit` function calls `atexit` handlers and then flushes all `stdio` streams before terminating.
 
 ---
@@ -2156,7 +2161,8 @@ printf("%.2f\n", v.f);
 ```
 
 **Answer:** The code writes to `v.i` but reads from `v.f`.
-Reading a union member that was not the last one written is undefined behavior (with a few narrow exceptions for type punning).
+Reading a union member other than the one last written does not convert the value: C reinterprets the stored bytes as the type of the member you read (type punning).
+In C++, the same read is undefined behavior.
 The bits of the integer `42` are reinterpreted as a `float`, which will not produce the value `42.0` --- it will print something like `0.00` or garbage.
 The fix is to read the same member that was written, or use the union for intentional type punning only when you understand the underlying representation.
 

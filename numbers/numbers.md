@@ -165,7 +165,7 @@ int color      = 0xFF'80'00;       // group hex by byte
 
 The separator has no effect on the value --- the compiler ignores it completely.
 
-### Try It: Same Value, Different Spellings
+### Try It: Same Value, Different Notations
 
 This program shows that no matter how you write a literal, the compiler stores
 the same number:

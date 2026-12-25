@@ -167,7 +167,7 @@
 
 - What is the core idea of an X-macro?
 - How does the `LOG_LEVELS(X)` example keep the enum and the string table in sync?
-- In what real-world situations (command tables, error codes, state machines) would you reach for X-macros?
+- In what real-world situations (command tables, error codes, state machines) would you use X-macros?
 
 ### Experiment: X-macro of colors
 

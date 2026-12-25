@@ -27,15 +27,23 @@ Most unit tests follow the **Arrange-Act-Assert** pattern:
 3. **Assert** --- check that the result matches what you expect.
 
 ```cpp
-// Arrange
-std::vector<int> scores = {90, 85, 92, 88};
+#include <cassert>
+#include <numeric>
+#include <vector>
 
-// Act
-int sum = std::accumulate(scores.begin(), scores.end(), 0);
+int main() {
+    // Arrange
+    std::vector<int> scores = {90, 85, 92, 88};
 
-// Assert
-assert(sum == 355);
+    // Act
+    int sum = std::accumulate(scores.begin(), scores.end(), 0);
+
+    // Assert
+    assert(sum == 355);
+}
 ```
+
+`assert(condition)`, a macro from `<cassert>`, stops the program with an error message when `condition` is false.
 
 ### What Makes a Good Test
 
@@ -93,6 +101,7 @@ TEST(AddTest, Zero) {
 
 `TEST(TestSuiteName, TestName)` defines a test.
 The first argument names the **test suite**, which groups related tests.
+\index{test suite}
 
 ### Assertions
 
@@ -109,6 +118,7 @@ The first argument names the **test suite**, which groups related tests.
 
 `EXPECT_*` macros report failures but continue the test.
 `ASSERT_*` macros abort the test immediately --- use them when continuing would cause a crash (e.g., after a null check).
+A failed `ASSERT_*` returns only from the current function, so inside a helper function it ends the helper, not the whole test.
 
 ### Fixtures
 
@@ -118,6 +128,7 @@ When multiple tests need the same setup, use a **fixture**:
 
 ```cpp
 #include <algorithm>
+#include <gtest/gtest.h>
 #include <string>
 #include <vector>
 
@@ -190,12 +201,19 @@ TEST_CASE("add returns correct sums", "[add]") {
 }
 ```
 
+`TEST_CASE(name, tags)` defines a test case with a free-form name.
+The optional second argument holds **tags** in square brackets, which let you select a group of test cases to run.
+
 ### Sections
 
 Catch2's **sections** replace fixtures for many use cases.
 Each section runs with a fresh state:
 
 ```cpp
+#include <catch2/catch_test_macros.hpp>
+#include <string>
+#include <vector>
+
 TEST_CASE("Playlist operations", "[playlist]") {
     std::vector<std::string> playlist = {"Hey Ya!", "Toxic"};
 
@@ -212,6 +230,7 @@ TEST_CASE("Playlist operations", "[playlist]") {
 ```
 
 Each `SECTION` runs independently --- the `playlist` vector is reset between sections.
+Catch2 runs the `TEST_CASE` body from the top once for each `SECTION` and enters only that section on that run, so the code before the sections runs again every time.
 
 ### Assertions
 
@@ -263,7 +282,7 @@ TEST(Factorial, BaseCase) {
 }
 ```
 
-This fails because `factorial` does not exist.
+This does not compile yet because `factorial` does not exist, and a build error counts as red.
 
 **Step 2 --- Green:**
 
@@ -276,7 +295,7 @@ int factorial(int n) {
 
 Tests pass.
 
-**Step 3 --- Refactor:** The code is already clean, so nothing to change.
+**Step 3 --- Refactor:** The code is already clean, so there is nothing to change.
 Add the next test:
 
 ```cpp
@@ -313,11 +332,13 @@ Mocking lets you test a class in isolation without needing a database, network, 
 ### Google Mock Basics
 
 Google Mock comes with Google Test.
+To use it, link `GTest::gmock_main` instead of `GTest::gtest_main` in your `CMakeLists.txt`; it provides Google Mock, Google Test, and a `main()` function.
 It uses macros to create mock classes from interfaces (abstract classes, Chapter 4):
 
 ```cpp
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
+#include <string>
 
 // Interface
 class Database {
@@ -423,7 +444,7 @@ Give an example of each.
 6. **Write a Catch2 test** for a function `int clamp(int value, int lo, int hi)` that restricts a value to a range.
 Use sections to test: value below range, value in range, and value above range.
 
-7. **Think about it:** Why does mocking require interfaces (abstract classes)?
+7. **Think about it:** Why does mocking work best with interfaces (abstract classes)?
 What happens if you try to mock a class with no virtual functions?
 
 8. **What does this test check?**

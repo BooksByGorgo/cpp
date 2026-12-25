@@ -123,7 +123,7 @@ class Song {
 private:
     std::string title;
 public:
-    Song(const std::string &t) : title(t) {}
+    explicit Song(const std::string &t) : title(t) {}
 
     bool operator==(const Song &other) const {
         return title == other.title;
@@ -154,6 +154,8 @@ It prints:
 **7. What is the bug in this code?**
 
 ```cpp
+#include <string>
+
 class Player {
 private:
     std::string name;
@@ -435,6 +437,8 @@ Returning a reference is what makes the fluent interface actually fluent.
 **16. Where is the bug?**
 
 ```cpp
+#include <string>
+
 class Album {
     std::string artist;
     int year;
@@ -570,7 +574,8 @@ Any attempt to copy a `Connection` will produce a compile-time error.
 
 This is useful because copying a `Connection` would result in two objects managing the same file descriptor.
 When both are destroyed, the file descriptor would be closed twice, which is a bug.
-Deleting the copy operations forces the caller to use move semantics or pass by reference.
+Because the class declares its copy operations, the compiler does not generate move operations, so a `Connection` can be neither copied nor moved.
+Callers have to pass it by reference.
 
 **5. Why does `operator<<` for output have to be a free function (or a friend) rather than a member function of your class?**
 
@@ -688,7 +693,7 @@ int main() {
 - move constructor (mark `noexcept`)
 - move assignment operator (mark `noexcept`)
 
-**Add a small helper that prints which special member is running ("copy ctor", "move ctor", and so on) so you can watch them fire.**
+**Add a small helper that prints which special member is running ("copy ctor", "move ctor", and so on) so you can see when each one is called.**
 **In `main`, create one `Buffer`, copy it into another, move-construct a third, and let all of them go out of scope.**
 **Trace the output by hand before you run it and confirm it matches.**
 
@@ -771,12 +776,15 @@ Notes:
 
 - Local objects are destroyed in reverse declaration order, so `c` (size 8) goes first, then `b` (size 8), and the moved-from `a` (size 0) last.
 - The destructor still runs on the moved-from `a`, but its `len` is now `0` and `data` is `nullptr`, so the `delete[]` is a harmless no-op (`delete[] nullptr` is well-defined).
-- Both move operations are marked `noexcept`. That is required if we want `std::vector<Buffer>` to use them during reallocation (see exercise 12).
+- Both move operations are marked `noexcept`.
+  That is required if you want `std::vector<Buffer>` to use them during reallocation (see exercise 12).
 - Both assignment operators check `this != &other` to handle the self-assignment case (see exercise 11).
 
 **11. Where is the bug?**
 
 ```cpp
+#include <cstddef>
+
 class Buffer {
     char *data;
     std::size_t len;
@@ -807,9 +815,9 @@ int main() {
 
 When the right-hand side and the left-hand side are the same object, this `operator=` first runs `delete[] data`, destroying the only copy of the contents.
 It then allocates a fresh buffer and assigns it to `data` --- but `other` *is* `*this`, so `other.data` now points at that same fresh, uninitialized buffer.
-The loop dutifully copies each uninitialized byte onto itself: no crash, but the buffer's contents are gone, silently replaced with garbage (and reading those indeterminate bytes is not even well-defined).
+The loop copies each uninitialized byte onto itself: no crash, but the buffer's contents are gone, silently replaced with garbage (and reading those indeterminate bytes is not even well-defined).
 
-The standard fix is to detect self-assignment and bail out before doing any destructive work:
+The standard fix is to detect self-assignment and return before doing any destructive work:
 
 ```cpp
 Buffer &operator=(const Buffer &other) {
@@ -840,7 +848,7 @@ Buffer &operator=(Buffer other) {     // by value: makes a copy first
 (Note that copy-and-swap relies on a correct *deep* copy constructor --- the exercise's class does not define one, so the implicitly generated shallow copy would lead to a double free.
 Write the copy constructor first.)
 
-Either form makes `b = b;` a safe no-op instead of silent data loss.
+Either form makes `b = b;` safe instead of silent data loss: the first returns immediately, and copy-and-swap makes one unneeded copy.
 
 **12. Think about it: Why does `std::vector` insist that the move constructor be marked `noexcept` before it will use it during reallocation? What does the vector do *instead* if your move constructor is not `noexcept`, and what is the performance cost?**
 
@@ -853,8 +861,8 @@ So the standard requires that vector only move elements during reallocation when
 Otherwise it falls back to **copying** them instead, which is exception-safe (if a copy throws, the originals are still untouched), but loses the entire performance benefit of move semantics.
 
 The cost is exactly the cost of copying instead of moving.
-For a vector of 10,000 `std::string`s, that is 10,000 heap allocations and 10,000 character-array copies on every reallocation.
-For a vector of `noexcept`-movable strings, it is 10,000 pointer swaps.
+For a vector of 10,000 objects like the `Track` in exercise 2, that is 10,000 string copies and 10,000 vector copies on every reallocation, and each copy may allocate heap memory.
+Once the move constructor is `noexcept`, it is 10,000 moves that each copy only a few pointers and sizes.
 This is why mature classes that own resources almost always mark their move operations `noexcept`.
 
 **13. What does this print? Trace through the output, paying attention to which special member function is called for each line.**
@@ -1020,10 +1028,10 @@ std::unique_ptr<int> b = std::move(a);  // ownership transferred to b
 // a is now nullptr
 ```
 
-**5. After `std::move(a)` is called, is it safe to use `a`? What state is `a` in?**
+**5. After `a` has been moved from with `b = std::move(a);`, is it safe to use `a`? What state is `a` in?**
 
-After `std::move(a)`, `a` is in a valid but unspecified state.
-It is safe to assign a new value to `a` or to destroy it, but you should not read its value or call methods that depend on its contents.
+After the move, `a` is in a valid but unspecified state.
+It is safe to assign a new value to `a` or to destroy it, but you should not read its value or call member functions that depend on its contents.
 For `std::string`, the moved-from string is typically empty.
 For `std::unique_ptr`, the moved-from pointer is `nullptr`.
 
@@ -1139,7 +1147,7 @@ void play(Song *song) {
 
 The deeper fix is to use a reference (`Song &`) instead of a pointer when the function never wants to handle "no song", since references cannot be null and the caller is forced to provide a real `Song`.
 
-**12. Think about it: Explain RAII in your own words. Why is `std::unique_ptr` an RAII wrapper around `new`/`delete`? Name two other RAII types you have already seen earlier in this book.**
+**12. Think about it: Explain RAII in your own words. Why is `std::unique_ptr` an RAII wrapper around `new`/`delete`? Name two other RAII types you have already used.**
 
 RAII --- *Resource Acquisition Is Initialization* --- is the C++ idiom that ties the lifetime of a resource to the lifetime of an object on the stack.
 The constructor of the object **acquires** the resource (memory, a file handle, a lock, etc.), and the destructor **releases** it.
@@ -1201,7 +1209,7 @@ void make_playlist(const std::string &title) {
 Now there is no `delete` to forget, and *every* exit path --- the early `return`, the normal end of the function, even an exception thrown by `std::cout` --- frees the string automatically.
 That is the whole point of RAII.
 
-**14. Write a program that uses `std::unique_ptr<int>` to wrap a heap integer and then passes the underlying raw pointer to a small C-style function**
+**14. Write a program that uses `std::unique_ptr<int>` to wrap a heap integer and then passes the underlying raw pointer to a small C-style function:**
 
 ```cpp
 void c_api(int *p) {
@@ -1372,7 +1380,7 @@ If you somehow had a raw pointer to the destroyed object, dereferencing it would
 
 **1.** **Think about it:** Why does C++ require you to explicitly write `virtual` on a function instead of making all member functions virtual by default, the way Java and Python do?
 
-**Answer:** C++ does not make all functions virtual by default because virtual dispatch has a cost --- each call goes through a vtable pointer, preventing inlining and adding indirection.
+**Answer:** C++ does not make all functions virtual by default because virtual dispatch has a cost --- each call goes through the object's vtable pointer, which adds an indirection and usually prevents inlining.
 Most functions do not need polymorphic behavior, so making them virtual would add overhead for no benefit.
 Requiring `virtual` to be explicit also communicates intent: it tells the reader that this function is meant to be overridden.
 
@@ -1397,7 +1405,7 @@ delete ptr;
 
 **Answer:** Output: `B`
 
-`ptr` is a `A*` pointing to a `B` object.
+`ptr` is an `A*` pointing to a `B` object.
 Since `who()` is virtual, the call resolves to `B::who()` at run time.
 
 **3.** **Where is the bug?**
@@ -1529,7 +1537,7 @@ Give an example of a situation where inheritance is clearly the right choice and
 Composition is better for "has-a" relationships --- e.g., a `Car` has an `Engine`, but a `Car` is not an `Engine`.
 Making `Car` inherit from `Engine` would be nonsensical.
 
-**10.** **Write a program** that defines an abstract `MediaPlayer` class with a pure virtual `play()` method and at least two derived classes (e.g., `MP3Player` and `StreamPlayer`).
+**10.** **Write a program** that defines an abstract `MediaPlayer` class with a pure virtual `play()` member function and at least two derived classes (e.g., `MP3Player` and `StreamPlayer`).
 Store them in a `std::vector` of `std::unique_ptr<MediaPlayer>` and call `play()` on each.
 
 **Answer:** This is a program exercise --- no single answer.
@@ -1541,7 +1549,7 @@ The program should define `MediaPlayer` with a pure virtual `play()`, at least t
 What are the trade-offs between these two approaches to polymorphism?
 
 **Answer:** Templates (static polymorphism) resolve at compile time --- no runtime overhead, but the types must be known at compile time, and you cannot store different template instantiations in the same container.
-Virtual functions (dynamic polymorphism) resolve at run time --- they have vtable overhead but allow runtime flexibility (storing different types in one container).
+Virtual functions (dynamic polymorphism) resolve at run time --- they add an indirection to every call but allow runtime flexibility (storing different types in one container).
 Templates are faster; virtual functions are more flexible.
 
 **2.** **What does this print?**
@@ -1687,7 +1695,7 @@ The program should define `Pair<T,U>` with `first`, `second`, a constructor, and
 A deduction guide `Pair(const char*, int) -> Pair<std::string, int>` enables the CTAD usage shown.
 
 **11.** **What does this print?**
-And which return type does each function actually return?
+And what is the actual return type of each function?
 
 ```cpp
 #include <iostream>
@@ -1711,19 +1719,19 @@ int main() {
 ```
 
 Which assignment compiles, which one does not, and why?
-What does this say about when to spell the return type explicitly with the trailing form?
+What does this say about when to specify the return type explicitly with the trailing form?
 
 **Answer:** Line `(a)` does not compile; line `(b)` does.
 `first_leading` uses leading-`auto` return-type deduction.
 The deduction rules for plain `auto` strip references: `v.front()` returns an `int&`, but `auto` deduces `int`, so the function returns by *value*.
-`first_leading(v) = 99;` therefore tries to assign to a temporary `int` --- a compile error in `(a)` ("assignment to rvalue").
+`first_leading(v) = 99;` therefore tries to assign to a temporary `int` --- a compile error in `(a)` (g++ reports "lvalue required as left operand of assignment").
 
-`first_trailing` spells the return type explicitly as `-> int&`, so it returns the actual reference into the vector.
+`first_trailing` specifies the return type explicitly as `-> int&`, so it returns the actual reference into the vector.
 `first_trailing(v) = 99;` succeeds in `(b)` and writes `99` into the vector's first element, so the program prints `99` once line `(a)` is removed.
 
-The lesson: when you want to return a reference (or any specific type that `auto` would strip or wrap), spell the return type out.
-The trailing form is one clean way to do that --- it lets the compiler tell you what is going on, instead of silently giving you a copy.
-You could also write the same intent with leading-form `auto&` or by spelling the type up front.
+The lesson: when you want to return a reference, specify the return type, because plain `auto` never deduces one.
+The trailing form is one way to do that --- the function returns exactly the type you wrote instead of silently returning a copy.
+You could also write the same intent with leading-form `auto&` or by specifying the type up front.
 
 # Chapter 6: The Standard Template Library
 
@@ -2024,7 +2032,7 @@ std::transform(nums.begin(), nums.end(), doubled.begin(),
     [](int n) { return n * 2; });
 ```
 
-**Answer:** `doubled` is empty (size 0), so `doubled.begin()` points nowhere.
+**Answer:** `doubled` is empty (size 0), so `doubled.begin()` equals `doubled.end()` and there is no element to write to.
 `std::transform` writes past the end of `doubled` --- undefined behavior.
 Fix: create `doubled` with the right size: `std::vector<int> doubled(nums.size());`.
 
@@ -2182,8 +2190,8 @@ Explain the difference between `lower_bound` and `upper_bound`.
 
 **Answer:** Output: `3`
 
-`lower_bound(v, 3)` returns an iterator to the first element *not less than* 3 --- the first `3`.
-`upper_bound(v, 3)` returns an iterator to the first element *greater than* 3 --- the `5`.
+`std::lower_bound` returns an iterator to the first element *not less than* 3 --- the first `3`.
+`std::upper_bound` returns an iterator to the first element *greater than* 3 --- the `5`.
 The distance between them is the count of `3`s in the sorted range, which is `3`.
 
 This is the same pair `std::map::equal_range` uses, and it is the standard way to find every occurrence of a value in a sorted range without writing a loop.
@@ -2306,6 +2314,8 @@ Use `consteval` when a function only makes sense at compile time (e.g., computin
 **6.** **Where is the bug?**
 
 ```cpp
+#include <iostream>
+
 consteval int compute(int x) { return x * x; }
 
 int main() {
@@ -2412,6 +2422,8 @@ Walk through each value before you compile.
 **12.** **Where is the bug?**
 
 ```cpp
+#include <string>
+
 [[nodiscard]] int parse(const std::string& s);
 
 int main() {
@@ -2433,6 +2445,7 @@ If you genuinely need to discard the result --- for instance when calling a side
 std::ignore = parse("123");    // reads naturally in code that already uses tuples
 ```
 
+`std::ignore` is declared in `<tuple>`.
 Either form acknowledges the discard, which is what `[[nodiscard]]` is asking for.
 The warning is not asking you to *use* the value --- only to *say so* when you don't.
 
@@ -2443,10 +2456,10 @@ What information does the compiler have that you might not?
 **Answer:** Two reasons.
 
 First, the compiler knows things you do not.
-It can profile-guided-optimize from real run data (PGO) and re-pick the layout, knows the target CPU's branch prediction strategy, can see how the surrounding loop body interacts with cache lines, and may have inlined the function into a context where your hint is wrong.
+It can use profile data from real runs (profile-guided optimization, PGO) to choose the layout, knows the target CPU's branch prediction strategy, can see how the surrounding loop body interacts with cache lines, and may have inlined the function into a context where your hint is wrong.
 A "force" annotation would lock the compiler into a layout it has good reason to override.
 
-Second, the hints are mostly useful in inner loops where the cost of *being wrong* is small (a few extra branch mispredictions) but the cost of being *right* is real (better instruction layout, fewer cache misses).
+Second, the hints are mostly useful in inner loops where the cost of *being wrong* is small (a few extra branch mispredictions) but the benefit of being *right* is real (better instruction layout, fewer cache misses).
 Trusting the user with a hard directive turns a small win into a possible regression every time the assumption ages out of date.
 Hints let the compiler use them when they help, and ignore them when they don't.
 
@@ -2740,13 +2753,16 @@ Why is `std::exchange` cleaner here than reading + writing the source manually?
 #include <utility>
 
 Buffer& move_assign(Buffer& dst, Buffer&& src) noexcept {
-    delete[] dst.data_;
-    dst.data_ = std::exchange(src.data_, nullptr);
-    dst.size_ = std::exchange(src.size_, 0);
+    if (&dst != &src) {
+        delete[] dst.data_;
+        dst.data_ = std::exchange(src.data_, nullptr);
+        dst.size_ = std::exchange(src.size_, 0);
+    }
     return dst;
 }
 ```
 
+The `if` is the same self-assignment check that the move assignment operators in Chapter 2 use: without it, `move_assign(b, std::move(b))` would free the storage and then keep the dangling pointer.
 `std::exchange` is cleaner than the read-then-write form because it makes the "take from `src` and reset `src`" intent obvious in one line, and it never names the temporary that holds the old value.
 The alternative is verbose:
 
@@ -2824,13 +2840,14 @@ Track t{"Crazy in Love", 2003};
 std::cout << t << "\n";
 ```
 
-Mention what the `friend` declaration inside the class buys you here, and how the chapter on hidden friends in Chapter 11 changes the recommendation.
+Mention what the `friend` declaration inside the class buys you here, and how the section on hidden friends in Chapter 11 changes the recommendation.
 
 **Answer:**
 
 ```cpp
 #include <iostream>
 #include <string>
+#include <utility>
 
 class Track {
     std::string title_;
@@ -2838,10 +2855,12 @@ class Track {
 public:
     Track(std::string title, int year) : title_(std::move(title)), year_(year) {}
 
-    friend std::ostream& operator<<(std::ostream& os, const Track& t) {
-        return os << t.title_ << " (" << t.year_ << ")";
-    }
+    friend std::ostream& operator<<(std::ostream& os, const Track& t);
 };
+
+std::ostream& operator<<(std::ostream& os, const Track& t) {
+    return os << t.title_ << " (" << t.year_ << ")";
+}
 
 int main() {
     Track t{"Crazy in Love", 2003};
@@ -2886,10 +2905,12 @@ The `ms` suffix makes the unit obvious at the call site --- exactly the kind of 
 #include <print>
 using namespace std::chrono_literals;
 
-auto a = 1s + 250ms;
-auto b = 24h - 30min;
-auto c = 5 + 250ms;            // ?
-std::println("{} {}", a.count(), b.count());
+int main() {
+    auto a = 1s + 250ms;
+    auto b = 24h - 30min;
+    auto c = 5 + 250ms;            // ?
+    std::println("{} {}", a.count(), b.count());
+}
 ```
 
 **Answer:** Lines `a` and `b` compile.
@@ -2898,7 +2919,7 @@ The `std::println` would print `1250 1410`.
 
 Line `c` does **not** compile.
 There is no `operator+` between a plain `int` and `std::chrono::milliseconds` --- the chrono types deliberately refuse to mix with raw numbers so that "5 *what*?" cannot slip through.
-To fix it you would have to spell out the unit: `5ms + 250ms` or `std::chrono::milliseconds{5} + 250ms`.
+To fix it you would have to specify the unit: `5ms + 250ms` or `std::chrono::milliseconds{5} + 250ms`.
 
 **17.** **Write your own UDL** for angles in degrees that converts to radians at compile time:
 
@@ -3131,7 +3152,7 @@ For a global type, you can define them globally; for a namespaced type, define t
 **13.** **Think about it:** In a 100-file project, every translation unit that does any output has to consider every visible `operator<<` overload during overload resolution.
 Why might converting `operator<<` definitions from "free function in namespace" to "hidden friend in the class" measurably speed up compilation?
 
-**Answer:** When `operator<<` is a free function in some namespace, every translation unit that does `std::cout << x` for *any* type considers every visible `operator<<` overload during overload resolution.
+**Answer:** When `operator<<` is a free function in some namespace, every `<<` call that involves *any* type from that namespace considers that overload during overload resolution.
 A namespace with hundreds of streamable types contributes hundreds of candidates to that lookup, even though only one will match.
 The cost is paid at every call site, in every translation unit, on every compile.
 
@@ -3203,14 +3224,15 @@ Fix: delete the copy constructor/assignment, or implement them properly.
 }
 ```
 
-**Answer:** `fclose` is called exactly once.
+**Answer:** `fclose` is called exactly once, provided `fopen` succeeds.
 `f1` is moved to `f2`, setting `f1`'s internal pointer to null.
 When the scope ends, `f1`'s stored pointer is null, so its destructor never invokes the deleter at all; `f2`'s destructor invokes the deleter, which closes the file.
+If `fopen` fails, both pointers are null and `fclose` is never called, because a `unique_ptr` does not invoke its deleter on a null pointer.
 
 **6.** **Think about it:** What is the difference between the basic guarantee and the strong guarantee?
 Give an example where the basic guarantee is sufficient and one where you would want the strong guarantee.
 
-**Answer:** The basic guarantee ensures no leaks and valid state but allows partial changes --- sufficient for most operations where the caller can handle an inconsistent state.
+**Answer:** The basic guarantee ensures no leaks and a valid state but allows partial changes --- sufficient when the caller discards the object after a failure anyway, e.g., a function that fills a local `std::vector` that is destroyed when the exception propagates.
 The strong guarantee (rollback on failure) is needed when partial modifications would leave the system in a confusing state --- e.g., a bank transfer that debits one account but fails to credit the other.
 
 **7.** **Where is the bug?**
@@ -3247,7 +3269,7 @@ Scope guards are destroyed in reverse order of construction (LIFO, like all loca
 **9.** **Think about it:** Why does `shared_ptr` not include the deleter in its type, while `unique_ptr` does?
 What design trade-off does this represent?
 
-**Answer:** `unique_ptr` includes the deleter in its type to avoid overhead --- the deleter is stored as part of the object (zero-size for stateless deleters like function pointers).
+**Answer:** `unique_ptr` includes the deleter in its type to avoid overhead --- the deleter is stored as part of the object, and a stateless deleter such as a captureless lambda takes no space (a function-pointer deleter adds one pointer).
 `shared_ptr` stores the deleter in a separate control block (type-erased) so that `shared_ptr<T>` has a uniform type regardless of the deleter.
 This lets you store `shared_ptr`s with different deleters in the same container, at the cost of a heap allocation for the control block.
 
@@ -3289,13 +3311,13 @@ What you bought:
 
 - The base class stores the message and implements `what()` --- no member, no override needed.
 - Callers can `catch (const std::runtime_error& e)` to grab any "expected at runtime" failure (network, cache, config) in one block, in addition to the original `catch (const CacheError& e)`.
-- The destructor is correctly `noexcept` for free.
+- Copying the exception object cannot throw: `std::runtime_error` has a `noexcept` copy constructor, while copying the original's `std::string` member can throw `std::bad_alloc`.
 
 The original form is not *wrong*, just unnecessarily wordy.
 For domain-specific error data (a port number, a key, a status code), keep the extra members; just inherit from `std::runtime_error` for the boilerplate.
 
 **12.** **Think about it:** The Meyers singleton uses a function-local `static`.
-Why is the function form preferred over a `static` data member at namespace scope?
+Why is the function form preferred over a `static` data member or a variable at namespace scope?
 Mention what changed in C++11 that made this idiom safe in multithreaded programs.
 
 **Answer:** Two reasons.
@@ -3366,14 +3388,14 @@ Explain the rules behind each deduction.
 **Answer:**
 
 | Variable                    | Type        | Why |
-|:----------------------------|:------------|:----|
+|:----------------------------|:------------|:------------------------------------------------|
 | (a) `auto a = cref;`        | `int`       | `auto` strips top-level `const` and `&`, so the deduced type is the bare `int`. |
-| (b) `auto& b = cref;`       | `const int&`| `auto&` only drops the deduced "value vs reference" wrapper; const is preserved through the explicit `&`. |
+| (b) `auto& b = cref;`       | `const int&`| With `auto&`, `auto` deduces `const int`: the `const` belongs to the referenced object, so it is not top-level and deduction keeps it. |
 | (c) `decltype(cref) c = cref;` | `const int&` | `decltype` of a *named* lvalue reference yields the reference type exactly as declared --- no stripping. |
 | (d) `decltype(x) d = cref;` | `int`       | `decltype(x)` is the type of the *declaration* of `x`, which is `int`. The initializer's type is irrelevant. |
 
 The rule of thumb: `auto` "thinks like a function parameter" (strips top-level cv and references), `decltype` "thinks like a type query" (preserves whatever the expression's type actually is).
-For perfectly-forward-style code where you need to capture the exact type of an expression --- including reference and const --- reach for `decltype`.
+For perfectly-forward-style code where you need to capture the exact type of an expression --- including reference and const --- use `decltype`.
 
 # Chapter 13: Concurrency
 
@@ -3542,7 +3564,7 @@ The program really does wait almost a full minute: a sleeping thread cannot obse
 Two fixes:
 
 - **Shorter polling interval**: `sleep_for(std::chrono::milliseconds(100))` and check between each --- still polling, but with a bounded latency.
-- **`std::jthread` with a stop token**: the worker never sleeps for a long time without a wakeable wait.
+- **`std::jthread` with a stop token**: the stop token that `jthread` passes to the worker replaces the global flag, and the short sleep keeps the shutdown delay small.
 
 ```cpp
 #include <chrono>
@@ -3556,9 +3578,9 @@ void worker(std::stop_token token) {
 }
 
 int main() {
-    std::jthread t(worker);                  // stop token wired up by jthread
+    std::jthread t(worker);  // stop token wired up by jthread
     // ...
-    return 0;                                // jthread dtor calls request_stop() and join()
+    return 0;                // jthread dtor calls request_stop() and join()
 }
 ```
 
@@ -3573,7 +3595,8 @@ Sketch the interleaving that causes the deadlock and explain why `scoped_lock` c
 
 - Thread A acquires `mtx1`, then tries to acquire `mtx2`.
 - Thread B acquires `mtx2`, then tries to acquire `mtx1`.
-- Each thread holds one mutex and waits for the other. Neither can proceed --- deadlock.
+- Each thread holds one mutex and waits for the other.
+  Neither can proceed --- deadlock.
 
 `scoped_lock` defers to `std::lock`, which is guaranteed to acquire all the mutexes without deadlocking.
 A typical implementation *tries* to lock all the mutexes and, if any of them is already held, releases the ones it already acquired and starts over, iterating until it can grab them all.
@@ -3595,11 +3618,11 @@ In practice increments get lost when two threads read the same old value and bot
 
 # Chapter 14: The Filesystem Library
 
-**1.** **Think about it:** Why does `std::filesystem::path` use `/` as the concatenation operator instead of `+`?
+**1.** **Think about it:** Why does `std::filesystem::path` use `/` as the append operator instead of `+`?
 What would go wrong with `+`?
 
 **Answer:** `+` on strings just concatenates characters.
-`"/home/user" + "music"` would produce `"/home/usermusic"` --- no separator.
+`std::string("/home/user") + "music"` produces `"/home/usermusic"` --- no separator.
 The `/` operator is overloaded to insert the correct path separator, giving `"/home/user/music"`.
 It also handles edge cases like trailing separators.
 
@@ -3732,7 +3755,7 @@ Data b = a;
 **Answer:** `Data b = a;` uses the compiler-generated copy constructor, which copies the raw pointer `ptr_`.
 Now `a.ptr_` and `b.ptr_` point to the same memory.
 When `a` and `b` are destroyed, both destructors call `delete[] ptr_` on the same address --- double free (undefined behavior).
-Fix: define a copy constructor that allocates new memory and copies the contents, or delete the copy constructor and use smart pointers.
+Fix: follow the Rule of Five by defining (or deleting) the copy and move operations, or follow the Rule of Zero by replacing the raw pointer with a `std::vector<int>`.
 
 **4.** **Think about it:** What are the trade-offs between CRTP (static polymorphism) and virtual functions (dynamic polymorphism)?
 When would you choose each?
@@ -3756,7 +3779,7 @@ std::cout << z << "\n";
 
 `auto x = 42` deduces `int`.
 `auto y = 3.14` deduces `double`.
-`auto z = x + y`: `int + double` promotes to `double`, so `z` is `45.14`.
+`auto z = x + y`: the usual arithmetic conversions convert `x` to `double`, so `z` is a `double` with the value `45.14`.
 
 **6.** **Think about it:** Why must the PIMPL destructor be defined in the `.cpp` file?
 What error do you get if you let the compiler generate it in the header?
@@ -3891,7 +3914,8 @@ target_link_libraries(myapp fmt)
 What is missing compared to the example in this chapter?
 
 **Answer:** Missing `PRIVATE` (or `PUBLIC`/`INTERFACE`) keyword in `target_link_libraries`.
-Also, `fmt` should be `fmt::fmt` if using FetchContent.
+Also, `fmt` should be the namespaced target `fmt::fmt`.
+CMake accepts both omissions, which is why they are easy to miss: a plain `fmt` that is not a target becomes the linker flag `-lfmt`, while a missing `fmt::fmt` is an error as soon as you run `cmake`.
 Corrected: `target_link_libraries(myapp PRIVATE fmt::fmt)`.
 
 **9.** **Think about it:** Why does the text recommend running tests with sanitizers enabled?
@@ -3927,15 +3951,16 @@ What does the generated documentation contain that was not literally typed in th
 
 **Answer:** Quite a lot:
 
-- **File lists** organized by directory, with one page per file showing every declaration in that file.
-- **Class index** alphabetized, plus a hierarchy view.
+- **File list** with an entry for `track.h`.
+- **Class list and class index**, alphabetized.
 - **Member function index** alphabetized.
 - **Cross-references**: every mention of `Track` in another comment becomes a hyperlink to the `Track` class page.
-- **Source code browser** that links from declarations to definitions and back.
+- **Source listing** of `track.h`; setting `SOURCE_BROWSER = YES` (the default is `NO`) adds `track.cpp` and links each member to its definition.
 - **Search box** indexed across the whole project.
 
 This `Track` class has no base class, so it gets no inheritance diagram.
-For projects that do have class hierarchies, Doxygen can also generate inheritance and collaboration diagrams --- but only when Graphviz is installed and `HAVE_DOT = YES` is set in the Doxyfile (the default is `NO`).
+For projects that do have class hierarchies, Doxygen also draws an inheritance diagram on each class page and adds a class hierarchy page, using its built-in generator when Graphviz is not available.
+Collaboration diagrams are generated only when Graphviz is installed and `HAVE_DOT = YES` is set in the Doxyfile.
 
 You typed a few `///` lines per class; Doxygen turned them into a fully-navigable mini-website plus a complete API index.
 That is the value proposition: write documentation where the code is, get a browseable structure for free.
@@ -4042,12 +4067,13 @@ TEST_CASE("clamp restricts values to range", "[clamp]") {
 }
 ```
 
-**7.** **Think about it:** Why does mocking require interfaces (abstract classes)?
+**7.** **Think about it:** Why does mocking work best with interfaces (abstract classes)?
 What happens if you try to mock a class with no virtual functions?
 
-**Answer:** Without virtual functions, the compiler resolves calls at compile time --- there is no mechanism to intercept or replace behavior.
-Google Mock's `MOCK_METHOD` works by overriding virtual functions.
-If the function is not virtual, the mock class cannot override it, and the test will call the real implementation instead of the mock.
+**Answer:** A mock class replaces a dependency by overriding its virtual functions, and the code under test calls those functions through a base class reference or pointer; an interface gives you exactly that arrangement.
+Without virtual functions, the compiler resolves each call at compile time to the real class, so the mock has nothing to override.
+`MOCK_METHOD(..., (override))` then fails to compile, because a function marked `override` must override a virtual function.
+If you leave out `override`, the code compiles, but the mock function only hides the real one, and a call through a base class reference runs the real implementation instead of the mock.
 
 **8.** **What does this test check?**
 

@@ -52,7 +52,7 @@
 ### Experiment: measure struct copy cost
 
 - Define a struct containing an `int[1000]` and a single `int count`.
-- Write one function that takes the struct by value and one that takes a `const` pointer to it.
+- Write one function that takes the struct by value and one that takes a pointer to a `const` struct.
 - Print `sizeof` the struct inside each function and note how many bytes get copied on each call.
 
 ## Recursion

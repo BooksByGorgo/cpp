@@ -13,7 +13,7 @@ Chapters 1--3 were copied from *Gorgo Starting C++* and keep that book's 90s ref
 - Virtual Insanity --- Jamiroquai
 - Wonderwall --- Oasis (Playlist `private` exercise; repeat of the *Gorgo Starting C++* Chapter 2 entry)
 - Torn --- Natalie Imbruglia (constructor examples; also Chapter 2)
-- Kiss from a Rose --- Seal (constructor examples; also Chapter 2)
+- Kiss from a Rose --- Seal (Playlist examples; also Chapter 2)
 
 ## Chapter 2: Special Members and Friends
 - Torn --- Natalie Imbruglia
@@ -75,7 +75,7 @@ Chapters 1--3 were copied from *Gorgo Starting C++* and keep that book's 90s ref
 - Chasing Cars --- Snow Patrol
 - How to Save a Life --- The Fray
 - Fix You --- Coldplay
-- Crazy --- Gnarls Barkley
+- Crazy --- Gnarls Barkley (also Chapter 5)
 - Gold Digger --- Kanye West
 - Single Ladies --- Beyonce
 - Seven Nation Army --- The White Stripes (also Chapter 5)
@@ -96,6 +96,7 @@ Chapters 1--3 were copied from *Gorgo Starting C++* and keep that book's 90s ref
 
 ## Chapter 8: Enums, constexpr, and Compile-Time Programming
 - Complicated --- Avril Lavigne (also Chapter 5)
+- "Estoy aqui" (Spanish phrase in the alias-template example; also Chapter 9)
 
 ## Chapter 9: Advanced Strings
 - Say It Right --- Nelly Furtado
@@ -114,7 +115,7 @@ Chapters 1--3 were copied from *Gorgo Starting C++* and keep that book's 90s ref
 ## Chapter 10: Utilities
 - Missy Elliott (artist)
 - In the End --- Linkin Park
-- Yeah! --- Usher
+- Yeah! --- Usher (also Chapter 5)
 - Breathe Me --- Sia
 - Lollipop --- Lil Wayne
 - Stacy's Mom --- Fountains of Wayne

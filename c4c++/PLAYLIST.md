@@ -32,6 +32,7 @@ Songs, movies, and cultural references appearing in the text, organized by chapt
 - 2112 --- Rush
 - We Got the Beat --- The Go-Go's
 - The Final Countdown --- Europe
+- Final Fantasy (1987 video game)
 
 ## Chapter 4: Expressions
 - Crazy Train --- Ozzy Osbourne

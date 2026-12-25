@@ -28,7 +28,7 @@
 
 - What goes in each of the three parts of a `for` loop header?
 - How does a C99-style `for` loop differ from a C89-style `for` loop in where you declare the loop variable?
-- Why does C not have a range-based `for` loop, and how does this shape function signatures that take arrays?
+- Why does C not have a range-based `for` loop, and how does this affect function signatures that take arrays?
 - What does the `sizeof(arr) / sizeof(arr[0])` idiom compute, and why does it *not* work on pointer arguments?
 
 ### Experiment: array iteration, two ways

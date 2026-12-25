@@ -113,7 +113,7 @@ The difference is that `std::endl` *also* flushes the output buffer.
 `"\n"` is just a character --- the runtime is free to keep it (and everything before it) sitting in the buffer until the buffer fills up or the program flushes it some other way (program exit, `std::cin >>`, an explicit `std::cout.flush()`, etc.).
 
 When does the difference matter?
-Anywhere you need the user to see output *right now*, before the next thing happens: progress messages during a long computation, prompts that come before a `std::cin`, log lines you want to read while a program is still running, and so on.
+Anywhere you need the user to see output *right now*, before the next thing happens: progress messages during a long computation, log lines you want to read while a program is still running, and so on.
 For most everyday output the difference is invisible because the buffer is flushed often enough on its own, and `"\n"` is faster (no flush).
 
 **9. Where is the bug? A program does this:**
@@ -133,7 +133,7 @@ int main() {
 **Why does that happen, and how would you fix it so "Loading..." shows up immediately?**
 
 `std::cout` is buffered.
-`"Loading..."` has no newline at the end and nothing in the program flushes the buffer, so the characters sit in `std::cout`'s buffer through the long computation and only get written when the program exits and the buffer is finally flushed.
+`"Loading..."` has no newline at the end and nothing in the program flushes the buffer, so the characters sit in `std::cout`'s buffer through the long computation and are written only when `"Done!\n"` starts a new line (or, when the output is not a terminal, when the program exits).
 
 The fix is to flush the buffer explicitly so the message reaches the terminal before the computation runs:
 
@@ -401,7 +401,7 @@ It prints:
 3 10
 ```
 
-When `b = a` is executed, all members of `a` are copied into `b`.
+When `b` is initialized from `a`, all members of `a` are copied into `b`.
 Modifying `b.x` does not affect `a.x` because `b` has its own copy of the data.
 
 **6. Why is it important to initialize variables before using them? What could happen if you read from an uninitialized `int`?**
@@ -500,8 +500,10 @@ int grid[3][4] = {
 **What is `sizeof(grid)` on a system where `int` is 4 bytes?**
 **How many `int` elements does `grid` hold in total?**
 
-- `grid[1][2]` is `6`. `grid[1]` is the second row `{4, 5, 6, 7}`, and index `2` of that row is `6`.
-- `sizeof(grid)` is `48` bytes. The grid has 3 * 4 == 12 `int` elements, and `int` is 4 bytes, so 12 * 4 == 48.
+- `grid[1][2]` is `6`.
+  `grid[1]` is the second row `{4, 5, 6, 7}`, and index `2` of that row is `6`.
+- `sizeof(grid)` is `48` bytes.
+  The grid has 3 * 4 == 12 `int` elements, and `int` is 4 bytes, so 12 * 4 == 48.
 - The grid holds 12 `int` elements total.
 
 **12. What does this print?**
@@ -559,9 +561,13 @@ When you read raw bytes from a file --- where the file format says "this field i
 
 For the three initializations of `int x` from `3.7`:
 
-- `int x = 3.7;` --- compiles. `3.7` is implicitly converted to `int` and truncated to `3`. The compiler may warn, but the conversion is allowed.
-- `int x(3.7);` --- compiles. Same truncation; same warning behavior.
-- `int x{3.7};` --- ERROR. Brace initialization rejects the narrowing conversion at compile time, which catches the data loss before it can hide a bug.
+- `int x = 3.7;` --- compiles.
+  `3.7` is implicitly converted to `int` and truncated to `3`.
+  The compiler may warn, but the conversion is allowed.
+- `int x(3.7);` --- compiles.
+  Same truncation; same warning behavior.
+- `int x{3.7};` --- ERROR.
+  Brace initialization rejects the narrowing conversion at compile time, which catches the data loss before it can hide a bug.
 
 **15. Given this struct, write the equivalent designated-initializer form for the brace initialization shown:**
 
@@ -679,7 +685,7 @@ int main() {
 ```
 
 After `std::cin >> count` reads the integer, the newline character from pressing Enter is left in the input buffer.
-The subsequent `std::getline()` sees that leftover newline and immediately returns an empty string without waiting for user input.
+The subsequent `std::getline()` sees that leftover newline and immediately stores an empty string without waiting for user input.
 Fix it by adding `std::cin.ignore()` between the `>>` and `getline()` calls:
 
 ```cpp
@@ -800,7 +806,8 @@ nabe
 - `title.substr(3, 100)` asks for 100 characters starting at index 3, but there are only 4 characters left in the string.
   `substr` does not crash or throw --- it silently clamps the requested length to whatever is available, so you get `"nabe"` again.
 
-(If the *starting* index were past the end of the string, `substr` would throw `std::out_of_range`. Only an over-long *length* is silently clamped.)
+(If the *starting* index were past the end of the string, `substr` would throw `std::out_of_range`.
+Only an over-long *length* is silently clamped.)
 
 **12. Think about it: What does this print?**
 
@@ -955,8 +962,10 @@ It prints:
 12 10 12
 ```
 
-- `b = a++`: postfix returns the current value of `a` (10) and then increments `a` to 11. So `b` is 10, `a` is 11.
-- `c = ++a`: prefix increments `a` to 12 first, then returns the new value. So `c` is 12, `a` is 12.
+- `b = a++`: postfix returns the current value of `a` (10) and then increments `a` to 11.
+  So `b` is 10, `a` is 11.
+- `c = ++a`: prefix increments `a` to 12 first, then returns the new value.
+  So `c` is 12, `a` is 12.
 
 **3. What is the value of each expression?**
 
@@ -1112,7 +1121,7 @@ Operator precedence in this expression, from highest to lowest:
 
 1. `!e` (unary NOT) is evaluated first.
 2. `a < b` and `c == d` (relational and equality) are evaluated next.
-3. `a < b && c == d` (logical AND) binds more tightly than `||`.
+3. `a < b && c == d` (logical AND) is evaluated before `||`.
 4. `... || !e` (logical OR) is evaluated last.
 
 So C++ reads it as `((a < b) && (c == d)) || (!e)`.
@@ -1333,11 +1342,13 @@ This makes the loop safe even if `n` skips over the exact target.
 #include <iostream>
 
 int main() {
-    int choice;
+    int choice = 0;
 
     do {
         std::cout << "Enter a day (1-7, 0 to quit): ";
-        std::cin >> choice;
+        if (!(std::cin >> choice)) {
+            break;   // the input ended
+        }
 
         switch (choice) {
         case 1:
@@ -1509,7 +1520,7 @@ case 2:
 }
 ```
 
-Without `[[fallthrough]]`, modern compilers warn about the missing `break` because that is almost always a bug.
+Without `[[fallthrough]]`, `g++` with `-Wextra` warns about the missing `break`, because a missing `break` is almost always a bug.
 
 **13. What does this print? And what is the scope of `pos`?**
 
@@ -1699,6 +1710,8 @@ This makes code easier to understand and debug because you do not need to look i
 **2. What does this print?**
 
 ```cpp
+#include <iostream>
+
 void mystery(int a, int &b) {
     a = a + 10;
     b = b + 10;
@@ -1751,6 +1764,9 @@ int countdown(int n) {
 **5. What does this print?**
 
 ```cpp
+#include <iostream>
+#include <string>
+
 void greet(const std::string &name) {
     std::cout << "Hola, " << name << "\n";
 }
@@ -1801,6 +1817,8 @@ void set_volume(const std::string &song, int volume = 5) {
 **7. What does this print?**
 
 ```cpp
+#include <iostream>
+
 int apply(int (*func)(int, int), int a, int b) {
     return func(a, b);
 }
@@ -1828,6 +1846,8 @@ It prints:
 **8. What does this print?**
 
 ```cpp
+#include <iostream>
+
 struct Volume {
     int level;
 };
@@ -1962,7 +1982,7 @@ Even though `s` was *bound* to an rvalue by the caller, once it has a name, the 
 This is a safety feature: it prevents you from accidentally moving from a variable that might be used again later in the function.
 
 If you want to pass `s` to another function as an rvalue (to move from it), you must explicitly write `std::move(s)` to cast it back to an rvalue reference.
-Without `std::move(s)`, the other function would receive an lvalue reference and copy instead of move.
+Without `std::move(s)`, the call does not compile: `s` is an lvalue, and an lvalue cannot bind to the other function's `std::string &&` parameter.
 
 **15. Think about it / where is the bug? Two functions take the same `Album` struct, which has a `std::string title`, a `std::string artist`, and an `int year`. Both functions only need to *read* the album.**
 
@@ -2084,7 +2104,7 @@ Add 100 + (-75):
      -----------
      1 0001 1001
      ^
-     overflow bit (discarded in 8 bits)
+     carry bit (discarded in 8 bits)
 ```
 
 The result is `0001 1001` = 25, which is the correct answer for 100 - 75.
@@ -2123,7 +2143,7 @@ std::println("{} * 2 = {}", big, doubled);
 `big` fits in `int` (max is about 2.1 billion), but `big * 2` is 4 billion, which does **not** fit.
 This is **signed integer overflow** --- undefined behavior.
 In practice many compilers will wrap to a negative value (you might see something like `-294967296`), but the standard does not require any particular result, and the compiler is free to do something else entirely.
-Use `long long` (or `int64_t`) for values that might exceed `int` range.
+Use `long long` (or `std::int64_t`) for values that might exceed `int` range.
 
 **9. Write a program that reads a hexadecimal color code (like `"FF8000"`) from the user, converts it to its red, green, and blue components (each 0--255), and prints each component in decimal and binary. Use `std::stoi` with the base parameter and `substr` to extract each pair of hex digits.**
 
@@ -2150,19 +2170,19 @@ int main() {
 **10. What does this print?**
 
 ```cpp
-uint8_t a = 250;
-uint8_t b = 20;
-uint8_t sum = a + b;
+std::uint8_t a = 250;
+std::uint8_t b = 20;
+std::uint8_t sum = a + b;
 std::println("{} + {} = {}", a, b, sum);
 ```
 
 It prints `250 + 20 = 14`.
 
-Numerically, `a + b` is 270, but `sum` is `uint8_t` (8 bits, max 255), so the result wraps: 270 - 256 = `14`.
+Numerically, `a + b` is 270, but `sum` is `std::uint8_t` (8 bits, max 255), so the result wraps: 270 - 256 = `14`.
 
 `std::format` (and therefore `std::println`) treats `unsigned char` and `signed char` with the default `{}` specifier as integers, just like the wider integer types.
 It is the older *stream* interface that treats them as characters: `std::cout << sum` prints the byte with code 14, which usually shows up as garbage in a terminal.
-When printing a `uint8_t` through a stream, cast to `int` to force numeric output:
+When printing a `std::uint8_t` through a stream, cast to `int` to force numeric output:
 
 ```cpp
 std::cout << static_cast<int>(sum) << "\n";   // prints 14, not a control byte
@@ -2204,7 +2224,6 @@ std::println("{} {} {}", a, b, c);
 ```
 
 **Are the digit separators part of the value?**
-**What does the program output?**
 
 It prints `1000000 16711935 61680`.
 
@@ -2280,7 +2299,7 @@ sizeof(long long)
 | `long long` | 8        | 2^64 - 1 (~1.8 * 10^19) |
 
 Note that on Linux/macOS `long` is 8 bytes but on 64-bit Windows `long` is still 4 bytes.
-This is exactly why `long` should be avoided when you need a specific width --- use a fixed-width type like `int64_t` from `<cstdint>` instead.
+This is exactly why `long` should be avoided when you need a specific width --- use a fixed-width type like `std::int64_t` from `<cstdint>` instead.
 
 **16. Write a program that asks the user for an integer and prints it in decimal, hex, octal, binary, and again as a `std::string` produced by `std::to_string`. Use `std::println` (or `std::format`) for the formatted output.**
 
@@ -2777,7 +2796,7 @@ After `erase(v.begin())`, it becomes `{20, 25, 30, 40, 50}`.
 
 It prints: `20 25 30 40 50`
 
-**12. Calculation: What is the size and capacity after calling `reserve(100)` on an empty `std::vector<int>`, then calling `push_back` 3 times?**
+**12. Calculation: What are the size and capacity after calling `reserve(100)` on an empty `std::vector<int>` and then calling `push_back` 3 times?**
 
 The size is 3 (three elements were added).
 The capacity is at least 100 (the `reserve` call preallocated room for 100 elements, and adding 3 elements does not exceed that, so no reallocation occurs).
@@ -2847,7 +2866,7 @@ A function that takes `const std::array<double, 3> &` will only accept a 3-eleme
 That is exactly the point: the compiler statically guarantees that the function will receive 3 doubles, no more, no less.
 
 `const std::vector<double> &` is more flexible --- it accepts any size --- but the cost is that the function has to check `v.size()` at run time and decide what to do if it is not 3.
-There is no compile-time guarantee that the input is the right shape.
+There is no compile-time guarantee that the input has the right size.
 
 Use `std::array<T, N>` when the size is known and fixed at compile time and you want the compiler to enforce it.
 Use `std::vector<T>` when the size is determined at run time or might change.
@@ -2894,7 +2913,7 @@ int main() {
 
 It prints `1 9 2`.
 
-After `std::sort`, `v` becomes `{1, 1, 2, 4, 5, 5, 6, 9}`.
+After `std::sort`, the vector `v` holds `{1, 1, 2, 4, 5, 5, 6, 9}`.
 `v.front()` is `1`, `v.back()` is `9`.
 `std::count(v.begin(), v.end(), 5)` returns the number of elements equal to `5`, which is `2`.
 
@@ -2930,7 +2949,7 @@ if (it != v.end()) {
 }
 ```
 
-Every search algorithm in `<algorithm>` follows the same convention --- the "not found" result is the sentinel `end()` iterator.
+The `find` family of algorithms in `<algorithm>` (`std::find`, `std::find_if`, `std::find_if_not`) follows the same convention --- the "not found" result is the sentinel `end()` iterator.
 
 **18. Write a program that reads numbers from `std::cin` until end-of-file, stores them in a `std::vector<int>`, and then prints the smallest, largest, and average using `std::min_element`, `std::max_element`, and `std::accumulate` (from `<numeric>`).**
 
@@ -3211,14 +3230,15 @@ std::ios::in  | std::ios::out | std::ios::binary
 
 Each flag is one bit in a `std::ios::openmode` bitmask, so combinations are made by OR'ing them together.
 You use `|` because that is the bitwise OR operator (the same one introduced in Chapter 4) --- it sets all the bits that are on in either operand, which is exactly what "this mode AND that mode" means.
-You cannot use `+` or `,` because those would either give the wrong numeric value or not produce a valid `openmode` at all.
+`+` is the wrong operator because the flags are bits, not quantities: the sum is an `int`, and the constructor does not accept an `int` where it expects an `openmode`, so the call does not compile.
+`,` does not combine anything: in an argument list it separates two arguments.
 
 | Expression                                            | What it asks for                                            |
 |:------------------------------------------------------|:------------------------------------------------------------|
-| `std::ios::out`                                       | open for writing (the default for `ofstream`)               |
-| `std::ios::out \| std::ios::app`                      | open for writing in **append** mode (do not truncate)       |
-| `std::ios::out \| std::ios::trunc`                    | open for writing and **truncate** the file to zero length   |
-| `std::ios::in \| std::ios::out \| std::ios::binary`   | open for reading **and** writing in **binary** mode (no newline translation) |
+| `std::ios::out`                                       | open for writing and truncate the file (the default for `ofstream`) |
+| `std::ios::out | std::ios::app`                       | open for writing in **append** mode (do not truncate)       |
+| `std::ios::out | std::ios::trunc`                     | open for writing and **truncate** the file to zero length   |
+| `std::ios::in | std::ios::out | std::ios::binary`     | open an existing file for reading **and** writing in **binary** mode without truncating it |
 
 **12. Write a program that opens a file called `oldies.txt`, reads each line into a `std::vector<std::string>`, and prints them. If the file cannot be opened, write a clear error message to `std::cerr` (not `std::cout`) and return a non-zero exit code. Why does sending the error to `std::cerr` matter even though both streams print to the same terminal by default?**
 
@@ -3443,7 +3463,8 @@ The result is **8 characters wide**.
 
 **2. Why might you prefer `std::format` over chaining `<<` operators with `std::cout`? Give at least two reasons.**
 
-1. **Readability:** A format string like `std::format("{} scored {} points", name, score)` is much easier to read than `std::cout << name << " scored " << score << " points"`. The format string shows the complete output pattern in one place.
+1. **Readability:** A format string like `std::format("{} scored {} points", name, score)` is much easier to read than `std::cout << name << " scored " << score << " points"`.
+   The format string shows the complete output pattern in one place.
 
 2. **Formatting control:** Width, alignment, and precision are specified concisely inside `{}` placeholders (e.g., `{:>10.2f}`), rather than using verbose manipulators like `std::setw`, `std::setprecision`, and `std::setfill`.
 
@@ -3636,13 +3657,13 @@ Combined with width and alignment:
 
 So the string is first truncated to `"Smell"` and then placed in a 10-wide field.
 
-**11. Write a program that takes three integers, formats them into a single `std::string` using `std::format`, and prints each integer in three different ways:**
+**11. Write a program that, for each of three integers, builds one row with a single `std::format` call and prints it, showing the integer in three different ways:**
 
 - **decimal in a 6-character field, right-aligned**
 - **hexadecimal with the `0x` prefix and zero-padded to 8 hex digits**
 - **binary with the `0b` prefix, zero-padded to 16 bits**
 
-**Use a single `std::format` call per row so you practice combining width, fill, and base specifiers in the same format string.**
+**Using a single `std::format` call per row gives you practice combining width, zero-padding, and base specifiers in the same format string.**
 
 ```cpp
 #include <print>
@@ -3679,7 +3700,7 @@ Output:
  65535  0x0000ffff  0b1111111111111111
 ```
 
-Notice how a single `std::format` call combines width, alignment, fill, the alternate-form flag, zero padding, and the base specifier all in the same string.
+Notice how a single `std::format` call combines width, alignment, the alternate-form flag, zero-padding, and the base specifier all in the same string.
 
 # Chapter 11: Classes
 
@@ -3795,7 +3816,7 @@ class Song {
 private:
     std::string title;
 public:
-    Song(const std::string &t) : title(t) {}
+    explicit Song(const std::string &t) : title(t) {}
 
     bool operator==(const Song &other) const {
         return title == other.title;
@@ -3826,6 +3847,8 @@ It prints:
 **7. What is the bug in this code?**
 
 ```cpp
+#include <string>
+
 class Player {
 private:
     std::string name;
@@ -4107,6 +4130,8 @@ Returning a reference is what makes the fluent interface actually fluent.
 **16. Where is the bug?**
 
 ```cpp
+#include <string>
+
 class Album {
     std::string artist;
     int year;
@@ -4335,7 +4360,7 @@ division by zero
 `divide(10, 0)` returns an unexpected error `"division by zero"`.
 The boolean check `if (r1)` is true because `r1` holds a value; `if (!r2)` is true because `r2` holds an error.
 
-**7. When would you use `std::expected` instead of throwing an exception? Give an example scenario for each.**
+**7. When would you use `std::expected`, and when would you throw an exception instead? Give an example scenario for each.**
 
 Use `std::expected` when failure is a *normal, expected outcome* that the caller will handle immediately.
 For example, parsing user input: if you ask the user for a number and they type "abc", that is not exceptional --- it is a routine case.
@@ -4537,7 +4562,7 @@ abc -> invalid: not a number
 -1 -> range: age must be 0..150
 ```
 
-The `parse_age` function catches `std::stoi`'s exceptions and re-throws them with our own messages, then does the `[0, 150]` range check itself.
+The `parse_age` function catches the exceptions that `std::stoi` throws and throws new ones with its own messages, then does the `[0, 150]` range check itself.
 The caller in `main` distinguishes the two error categories with separate `catch` clauses, so different error types get different messages without using a single generic `catch(...)`.
 
 **12. What does this print?**
@@ -4798,9 +4823,10 @@ int *scores = new int[count];     // you must delete[] scores later
 Both store the elements on the heap, where the size can be chosen while the program runs.
 Prefer the `std::vector`, because it releases the memory for you.
 
-**5. After `std::move(a)` is called, is it safe to use `a`? What state is `a` in?**
+**5. After `std::string b = std::move(a);` runs, is it safe to use `a`? What state is `a` in?**
 
-After `std::move(a)`, `a` is in a valid but unspecified state.
+After the move, `a` is in a valid but unspecified state.
+(`std::move(a)` by itself changes nothing, because it is only a cast; the move happens when `b` is constructed from the result.)
 It is safe to assign a new value to `a` or to destroy it, but you should not read its value or call methods that depend on its contents.
 For `std::string`, the moved-from string is typically empty.
 
@@ -5250,7 +5276,7 @@ void read_file() {
     std::ifstream f("data.txt");
     if (!f) {
         std::cout << "A" << std::endl;
-        exit(EXIT_FAILURE);
+        std::exit(EXIT_FAILURE);
     }
     std::cout << "B" << std::endl;
 }
@@ -5269,7 +5295,7 @@ A
 ```
 
 The file does not exist, so `!f` is true.
-`"A"` is printed, then `exit(EXIT_FAILURE)` terminates the program immediately.
+`"A"` is printed, then `std::exit(EXIT_FAILURE)` terminates the program immediately.
 Neither `"B"` nor `"C"` is ever printed.
 
 **2. What is name mangling, and why does C++ do it but C does not?**
@@ -5458,7 +5484,7 @@ If `system_clock` jumps during your measurement, you could get a negative elapse
 #include <iostream>
 
 int main() {
-    int r = rand() % 100 + 1;
+    int r = std::rand() % 100 + 1;
     std::cout << r << std::endl;
 
     return 0;
@@ -5470,7 +5496,7 @@ There are two problems:
 1. `srand()` is never called, so `rand()` uses the same default seed every time the program runs, producing the same "random" number.
 2. Even with `srand()`, `rand() % 100` introduces bias --- if the number of possible values (`RAND_MAX + 1`) is not evenly divisible by 100, some results are slightly more likely than others.
 
-The proper C++ approach is to use `<random>` with `std::mt19937` and `std::uniform_int_distribution<int>(1, 100)`.
+The proper C++ approach is `<random>`: a `std::uniform_int_distribution<int>` constructed with `(1, 100)` and driven by a `std::mt19937` engine.
 
 **13. Write a program that uses `<random>` to simulate rolling two six-sided dice 10 times and prints each roll.**
 
@@ -5583,8 +5609,8 @@ For `&a` the first `dynamic_cast` succeeds and `play` calls `AudioTrack::play()`
 For `&v` the first `dynamic_cast` returns `nullptr` and the second one succeeds, so `VideoTrack::play()` runs.
 For the plain `Track t`, neither cast succeeds and the function falls through to `"unknown"`.
 
-`dynamic_cast` only works when the base class has at least one `virtual` function, because it needs run-time type information stored in the object's vtable.
-Adding `virtual ~Track() = default;` to the base class is the minimum that gives `Track` a vtable; without it, the program would not compile (`source type is not polymorphic`).
+`dynamic_cast` only works when the base class has at least one `virtual` function, because only then does the compiler store the run-time type information that the cast needs.
+Adding `virtual ~Track() = default;` to the base class is the minimum that makes `Track` a polymorphic type; without it, the program would not compile (`source type is not polymorphic`).
 A virtual destructor is also exactly what you want anyway --- without it, deleting a derived object through a `Track *` would only run `Track`'s destructor.
 
 **16. Where is the bug?**
@@ -5662,7 +5688,7 @@ Use `int32_t` (or `uint32_t`, `int64_t`, etc.) when you need a *specific* width 
 The plain `int`, `long`, `long long` types are allowed to vary in size between platforms, so a struct field of type `long` is 8 bytes on Linux/macOS and 4 bytes on Windows; that variation breaks anything that depends on a specific layout.
 
 For ordinary counters, indices, and arithmetic, prefer plain `int`.
-The compiler picks whatever the platform's "natural" word size is, which is usually the fastest type and avoids the noisy `int32_t`/`int64_t` spelling on every loop variable.
+`int` is a size the platform handles efficiently (usually 32 bits), and using it avoids writing `int32_t`/`int64_t` on every loop variable.
 The rule of thumb is: `int` for everyday code, `int32_t` / `int64_t` (and friends) when the width is part of the contract.
 
 **18. Think about it: What is the difference between calling `std::exit(0)` and writing `return 0;` from `main`? Specifically, which destructors run in each case? Sketch a small program with a class that prints from its destructor and predict what each version prints.**
@@ -5729,7 +5755,7 @@ int main() {
 ```
 
 `std::random_device` is a hardware-backed source of entropy where available; on systems without one, `std::random_device` may fall back to a deterministic pseudo-random generator --- the chapter's caveat.
-Either way, on a typical desktop system two runs of this program produce **different** sequences of numbers, because each run reads a fresh seed from `random_device` (recall the chapter's caveat that `random_device` may be deterministic on some platforms).
+Either way, on a typical desktop system two runs of this program produce **different** sequences of numbers, because each run reads a fresh seed from `random_device`.
 
 If you replace the seeding line with a fixed constant:
 
@@ -5875,6 +5901,6 @@ $M = <garbage or zero or anything>
 When `i` reaches `5`, the loop body still runs because the condition is `i <= v.size()` instead of `<`.
 At that point `v[5]` reads past the last valid element, which is undefined behavior.
 The debugger session catches it because you can see `i == 5` while `v.size() == 5` --- the accesses `v[i]` for `i = 0..4` are valid, and the `i = 5` access is the off-by-one bug.
-Fix is to write `i < v.size()` (or, better, switch the loop to `for (int n : v)`).
+The fix is to write `i < v.size()` (or, better, switch the loop to `for (int n : v)`).
 
-In lldb, the equivalent commands are `b 9`, `run`, `p v.size()`, `p i`, `n`, `c`.
+In lldb, the equivalent commands are `b 10`, `run`, `p v.size()`, `p i`, `n`, `c`.

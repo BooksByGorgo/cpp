@@ -865,7 +865,7 @@ Explanation: `a + 2` advances the pointer by 2 `int`s from the start, so `p` poi
 
 ---
 
-**Exercise 3** (Calculation): On a 64-bit system, what is `sizeof(int *)`, `sizeof(char *)`, and `sizeof(double *)`?
+**Exercise 3** (Calculation): On a 64-bit system, what are `sizeof(int *)`, `sizeof(char *)`, and `sizeof(double *)`?
 Do the sizes differ?
 
 On a 64-bit system, all three are **8 bytes**.
@@ -1667,7 +1667,7 @@ Passing a `NULL` `FILE *` to `fprintf` is undefined behavior --- typically a seg
 
 The fix:
 ```c
-FILE *f = fopen("noexist.txt", "r");
+FILE *f = fopen("noexist.txt", "w");
 if (f == NULL) {
     perror("fopen");
     return 1;
@@ -1676,8 +1676,8 @@ fprintf(f, "Hello\n");
 fclose(f);
 ```
 
-Also note: opening with mode `"r"` is for reading, but `fprintf` writes.
-You would need `"w"` to write to a file.
+The fix also changes the mode: `"r"` opens the file for reading only, but `fprintf` writes.
+You need `"w"` to write to a file.
 
 ---
 
@@ -1740,17 +1740,19 @@ int main(void) {
 When would `stdio` be the better choice?
 
 Use low-level `read`/`write` when:
+
 - You need precise control over I/O timing with no buffering --- for example, writing to a device where each `write` must correspond to exactly one system call.
 - You are implementing inter-process communication over pipes or sockets, where the `stdio` buffering model does not apply cleanly.
 - You are using `pread`/`pwrite` for multi-threaded access to a shared file descriptor without races.
 - You are working at the systems level (writing a shell, a server, or part of an OS) where the extra abstraction of `stdio` is unwanted.
 
 Use `stdio` (`fprintf`/`fscanf`/`fgets`) when:
+
 - You are doing formatted text I/O --- parsing numbers, building strings --- where format specifiers save a lot of work.
 - The built-in buffering improves performance for sequential reads and writes.
 - Portability matters: `stdio` is standard C, while `open`/`read`/`write` are POSIX.
 
-In practice, most application code uses `stdio` and only reaches for the low-level interface when the higher-level abstraction gets in the way.
+In practice, most application code uses `stdio` and switches to the low-level interface only when the higher-level abstraction gets in the way.
 
 ---
 
@@ -1984,6 +1986,7 @@ Check whether similar functions in the same library consistently follow a patter
 Look at example code in the documentation or test suite.
 
 If the documentation is unclear:
+
 - If you `free` a pointer you do not own (the library owns it), you get a double-free or a corrupt heap --- undefined behavior that may crash the allocator at an unrelated time and location.
 - If you fail to `free` a pointer you do own, you get a memory leak that slowly exhausts your process's memory.
 
@@ -2046,7 +2049,7 @@ int compare_ints(const void *a, const void *b) {
 ```
 
 The bug is using subtraction to compare integers.
-The expression `ia - ib` can **overflow** when `ia` and `ib` have very different signs.
+The expression `ia - ib` can **overflow** when `ia` and `ib` have opposite signs.
 For example, if `ia = INT_MAX` (2147483647) and `ib = -1`, then `ia - ib = 2147483647 - (-1) = 2147483648`, which overflows a 32-bit signed integer and wraps to a negative value --- making the comparator report that `INT_MAX < -1`, which is completely wrong and will corrupt the sort.
 
 The safe idiom is `(ia > ib) - (ia < ib)`, which always returns exactly -1, 0, or 1 without any possibility of overflow.

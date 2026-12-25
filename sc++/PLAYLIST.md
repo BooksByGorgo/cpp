@@ -72,11 +72,11 @@ Songs, movies, and cultural references appearing in the text, organized by chapt
 - Closing Time --- Semisonic
 - Smooth --- Santana ft. Rob Thomas
 - Tubthumping --- Chumbawamba
-- "Yo me la paso bien" (Spanish phrase in stringstream exercise)
+- "Yo me la paso bien" (Spanish phrase in file-writing exercise)
 
 ## Chapter 10: std::format and std::print
-- Santana (artist name reused from ch09 intro example)
-- Wonderwall --- Oasis
+- Smooth --- Santana (format examples; repeat of ch09 entry)
+- Wonderwall --- Oasis (table examples; repeat of ch02 entry)
 - Jumper --- Third Eye Blind
 - Say My Name --- Destiny's Child
 - You Get What You Give --- New Radicals
@@ -85,13 +85,13 @@ Songs, movies, and cultural references appearing in the text, organized by chapt
 
 ## Chapter 11: Classes
 - Enter Sandman --- Metallica
-- Black Hole Sun --- Soundgarden
+- Black Hole Sun --- Soundgarden (repeat of ch05 entry)
 - All Star --- Smash Mouth
 - Basket Case --- Green Day
 - Virtual Insanity --- Jamiroquai
 - Wonderwall --- Oasis (Playlist `private` exercise; repeat of ch02 entry)
 - Torn --- Natalie Imbruglia (constructor examples)
-- Kiss from a Rose --- Seal (constructor examples)
+- Kiss from a Rose --- Seal (Playlist examples)
 
 ## Chapter 12: Exceptions
 - The Freshmen --- The Verve Pipe

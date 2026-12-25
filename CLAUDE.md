@@ -36,7 +36,7 @@ a collection of programming texts --- focused on C++ for the moment --- suitable
 
 ## prose style
 
-- use accurate wording rather that figurative prose --- meet -> see or cover, shape -> form, spell -> specify or encode.
+- use accurate wording rather that figurative prose --- meet -> see or cover, shape -> form, spell -> specify or encode, reach for -> use.
 - select wording that accurately conveys the idea and is commonly used in that context in technical literature
 - use spec terminology consistently in the text
 
@@ -93,7 +93,7 @@ when committing a change based on an issue (or set of issues)
 
 - every `::: {.tip}` fence must be preceded by a blank line --- a non-blank line above it (even `\index{}`) makes the callout render as literal `::: {.tip}` text in the PDF 
 - every callout body starts with `**Tip:**`, `**Trap:**`, or `**Wut:**`; fence opens equal fence closes per file
-- code-block lines must be at most 96 chars, and at most 80 inside callouts --- longer lines clip at the page edge and verbatim produces NO overfull warning, so the LaTeX log will not catch this
+- code-block lines must be at most 91 chars (89 in answer keys, which use a wider code font), and at most 80 inside callouts --- longer lines clip at the page edge and verbatim produces NO overfull warning, so the LaTeX log will not catch this (measured on the letter-size builds: 93-char lines run 6pt past the text block)
 - chapters included in the lulu build (sc++/ch*.md, c4c++/ch*.md) are tighter: at most 70 chars per code-block line, 60 inside callouts (measured for the 7x10 trim; emoji count roughly double)
 - no unicode em/en dashes outside code blocks; no `\index{}` inside code blocks
 - every ch*.md/app*.md is in CHAPTERS; cross-reference audit via `grep -rn "Chapter [0-9]"`
@@ -103,7 +103,7 @@ when committing a change based on an issue (or set of issues)
 - to get a log, pandoc the book to .tex in a temp dir and run latexmk there; ignore the `../images` not-found errors (path artifact) and look for Overfull hbox of 20pt+, "undefined", and "missing character"
 - pdftotext the built PDF and grep for leftover markup: `:::`, `{.tip}`, `\index{`, `[@`, `??` --- then visually read any suspect page
 - visually read every page containing a table (column overlap does not show up in any log or text scan)
-- check that text is not going into the margin
+- check that text is not going into the margin: `pdftotext -bbox` gives the box of every word, so script a scan for words whose right edge is past the text block (6.5in on the letter builds) --- this also catches over-long code lines, which no log reports
 
 ### content checks (read-only finder agents, one per chapter)
 

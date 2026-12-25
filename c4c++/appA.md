@@ -208,9 +208,9 @@ The `##` operator joins two tokens into one:
 ```c
 #define DECLARE_PAIR(type) \
     type type##_first;     \
-    type type##_second;
+    type type##_second
 
-DECLARE_PAIR(int)
+DECLARE_PAIR(int);
 /* Expands to:
    int int_first;
    int int_second;
@@ -410,7 +410,9 @@ int main(void) {
 
 ## Exercises
 
-1. **Think about it:** C++ uses `constexpr` and `inline` functions to replace many uses of macros. What specific problems do macros have that these C++ features solve? Why does C still rely on macros despite these problems?
+1. **Think about it:** C++ uses `constexpr` and `inline` functions to replace many uses of macros.
+   What specific problems do macros have that these C++ features solve?
+   Why does C still rely on macros despite these problems?
 
 2. **What does this produce?**
 
@@ -421,7 +423,8 @@ int main(void) {
     printf("%d\n", DOUBLE(i++));
     ```
 
-3. **Calculation:** Given the macro `#define BUFSIZE 256`, how many bytes does `char buf[BUFSIZE + 1]` allocate? Why is the `+ 1` a common pattern?
+3. **Calculation:** Given the macro `#define BUFSIZE 256`, how many bytes does `char buf[BUFSIZE + 1]` allocate?
+   Why is the `+ 1` a common pattern?
 
 4. **Where is the bug?**
 
@@ -455,4 +458,5 @@ int main(void) {
         printf("normal\n");
     ```
 
-7. **Write a program** that defines an X-macro list of at least four colors, then uses it to generate both an `enum` and a function that returns the string name for a given enum value. Print each color's enum value and name.
+7. **Write a program** that defines an X-macro list of at least four colors, then uses it to generate both an `enum` and a function that returns the string name for a given enum value.
+   Print each color's enum value and name.

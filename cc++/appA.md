@@ -8,7 +8,7 @@
 Throughout this book you have compiled programs with a single `g++` command.
 That works for small programs, but real projects have dozens or hundreds of source files, external dependencies, and platform-specific requirements.
 A **build system** automates compilation so you do not have to type long commands or remember which files changed.
-This appendix covers CMake (the most widely used C++ build system), compiler flags, sanitizers, static analysis, and basic debugging.
+This appendix covers CMake (the most widely used C++ build system generator), compiler flags, sanitizers, static analysis, basic debugging, package managers, and Doxygen documentation.
 
 ## CMake Basics
 
@@ -90,13 +90,13 @@ Use `PUBLIC` if the dependency is also needed by consumers of the target.
 target_compile_options(myapp PRIVATE -Wall -Wextra -pedantic)
 ```
 
-The flags above are GCC and Clang spellings.
+The flags above are for GCC and Clang.
 MSVC uses `/W4` for the same general "everyday warnings" level (and does not have a direct equivalent of `-pedantic`).
 For a portable CMakeLists.txt that picks the right flags per compiler, use a generator expression:
 
 ```cmake
 target_compile_options(myapp PRIVATE
-    $<$<OR:$<CXX_COMPILER_ID:GNU>,$<CXX_COMPILER_ID:Clang>>:-Wall -Wextra -pedantic>
+    $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall -Wextra -pedantic>
     $<$<CXX_COMPILER_ID:MSVC>:/W4>)
 ```
 
@@ -115,7 +115,7 @@ find_package(Threads REQUIRED)
 target_link_libraries(myapp PRIVATE Threads::Threads)
 ```
 
-For popular libraries (Boost, OpenSSL, etc.), CMake provides built-in `Find` modules.
+For popular libraries (OpenSSL, zlib, curl, etc.), CMake provides built-in `Find` modules.
 For others, use `FetchContent` to download them:
 
 ```cmake
@@ -198,7 +198,7 @@ They add overhead but catch problems that are otherwise invisible.
 
 \index{AddressSanitizer}
 
-Detects memory errors: buffer overflows, use-after-free, double-free, memory leaks:
+ASan detects memory errors such as buffer overflows, use-after-free, double-free, and memory leaks:
 
 ```bash
 g++ -fsanitize=address -g main.cpp -o main
@@ -211,7 +211,7 @@ If your program has a memory bug, ASan prints a detailed error report with the e
 
 \index{UndefinedBehaviorSanitizer}
 
-Detects undefined behavior: signed integer overflow, null pointer dereference, misaligned access:
+UBSan detects undefined behavior such as signed integer overflow, null pointer dereference, and misaligned access:
 
 ```bash
 g++ -fsanitize=undefined -g main.cpp -o main
@@ -221,7 +221,7 @@ g++ -fsanitize=undefined -g main.cpp -o main
 
 \index{ThreadSanitizer}
 
-Detects data races in multithreaded programs (Chapter 13):
+TSan detects data races in multithreaded programs (Chapter 13):
 
 ```bash
 g++ -fsanitize=thread -g main.cpp -o main -pthread
@@ -257,14 +257,16 @@ Static analysis examines your code without running it, catching bugs that the co
 It checks for common mistakes, style issues, and modernization opportunities:
 
 ```bash
-clang-tidy main.cpp -- -std=c++23
+clang-tidy -checks='bugprone-*,modernize-*' main.cpp -- -std=c++23
 ```
 
+Without `-checks`, clang-tidy runs only the compiler's diagnostics and the Clang static analyzer checks (`clang-analyzer-*`), so list the categories you want.
 Passing flags after `--` works for one file.
 Real projects let CMake write a `compile_commands.json` so clang-tidy sees the exact flags every file is compiled with:
 
 ```bash
 cmake -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+clang-tidy -p build main.cpp
 ```
 
 Useful check categories:
@@ -395,10 +397,11 @@ target_link_libraries(myapp PRIVATE fmt::fmt)
 `conan` is a Python-based package manager that downloads pre-built binaries when available and falls back to source builds when not.
 It is not tied to CMake, has a large central package index (Conan Center), and is a common choice in cross-platform projects that already use Python tooling.
 
-Install it once with `pip`:
+Install it once with `pip`, then let it detect your compiler and create a default profile:
 
 ```bash
 pip install conan
+conan profile detect
 ```
 
 Declare your dependencies in a `conanfile.txt`:
@@ -466,7 +469,8 @@ public:
 };
 ```
 
-To generate docs, run `doxygen -g` once to create a default `Doxyfile`, edit it (set `PROJECT_NAME`, `INPUT`, `OUTPUT_DIRECTORY`, and `RECURSIVE = YES`), then run `doxygen` --- the HTML lands in the `OUTPUT_DIRECTORY` you configured.
+To generate docs, run `doxygen -g` once to create a default `Doxyfile`, edit it (set `PROJECT_NAME`, `INPUT`, `OUTPUT_DIRECTORY`, and `RECURSIVE = YES`), then run `doxygen` --- the HTML lands in the `html/` subdirectory of the `OUTPUT_DIRECTORY` you configured.
+Doxygen leaves out a free function such as `add` unless its file is documented too, so start the header with a `/// \file` comment or set `EXTRACT_ALL = YES`.
 
 Useful Doxygen commands:
 
@@ -485,13 +489,14 @@ The marginal value of Doxygen drops fast when no one looks at the generated HTML
 :::
 
 ::: {.tip}
-**Wut:** Doxygen will *parse* a project even if you have not written any documentation comments --- it generates pages for every class and function based on declarations alone.
-The output is mostly empty pages, which is not very useful, but it is a fast way to verify your build is producing the right symbols.
+**Wut:** Doxygen will *parse* a project even if you have not written any documentation comments --- it generates a page for every class, listing its member functions, based on declarations alone.
+Free functions are left out unless you set `EXTRACT_ALL = YES`.
+The output is mostly empty pages, which is not very useful, but it is a fast way to verify that Doxygen sees the files and classes you expect.
 :::
 
 ## Key Points
 
-- **CMake** is the standard C++ build system.
+- **CMake** is the de facto standard build system generator for C++.
   `CMakeLists.txt` defines targets, sources, and dependencies.
 - Use `add_executable` for programs, `add_library` for libraries, and `target_link_libraries` to connect them.
 - **Compiler flags**: `-Wall -Wextra -pedantic` for warnings, `-std=c++23` for the standard, `-O2` for release, `-g -O0` for debug.
